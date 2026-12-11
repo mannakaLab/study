@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>毎日3フレーズ！中国語メモ＆復習アプリ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans SC & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+        }
+        .font-sc {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        /* ピンインキーボードのスクロールバー非表示 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-24">
+
+    <!-- ヘッダー -->
+    <header class="bg-gradient-to-r from-rose-600 to-red-500 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-2xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i data-lucide="book-open-check" class="w-6 h-6"></i>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight">毎日3フレーズ中国語</h1>
+            </div>
+            <div id="today-badge" class="text-xs sm:text-sm bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full font-medium">
+                <!-- JSで曜日とおすすめモードを表示 -->
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツエリア -->
+    <main class="max-w-2xl mx-auto px-4 pt-6">
+
+        <!-- 曜日別アドバイスバナー -->
+        <div id="day-banner" class="mb-6 p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-start space-x-3">
+            <div id="day-icon" class="p-2.5 rounded-xl bg-rose-100 text-rose-600 shrink-0">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h2 id="day-title" class="font-bold text-sm sm:text-base text-slate-800">今日の目標</h2>
+                <p id="day-desc" class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
+                    今日も新しい中国語フレーズを3つ登録して覚えましょう！
+                </p>
+            </div>
+        </div>
+
+        <!-- タブコンテンツ 1: 今日の登録＆一覧 -->
+        <section id="view-learn" class="space-y-6">
+            <!-- 今日の達成度カード -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-bold text-slate-700">今日の登録目標（1日3個）</span>
+                    <span id="daily-progress-text" class="text-sm font-bold text-rose-600">0 / 3 個</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                    <div id="daily-progress-bar" class="bg-rose-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- フレーズ登録フォーム -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-base sm:text-lg mb-4 flex items-center text-slate-800">
+                    <i data-lucide="plus-circle" class="w-5 h-5 mr-2 text-rose-500"></i>
+                    新しいフレーズを追加
+                </h3>
+                
+                <form id="phrase-form" class="space-y-4">
+                    <!-- 中国語入力 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">中国語フレーズ <span class="text-rose-500">*</span></label>
+                        <input type="text" id="input-chinese" required placeholder="例：我想喝咖啡。" 
+                            class="font-sc w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-base sm:text-lg">
+                    </div>
+
+                    <!-- ピンイン入力 ＆ 専用補助タブ -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-xs font-bold text-slate-600">ピンイン (Pinyin) <span class="text-rose-500">*</span></label>
+                            <button type="button" id="toggle-pinyin-pad" class="text-xs text-rose-600 font-medium flex items-center hover:underline">
+                                <i data-lucide="keyboard" class="w-3.5 h-3.5 mr-1"></i>
+                                入力補助タブを隠す
+                            </button>
+                        </div>
+                        <input type="text" id="input-pinyin" required placeholder="例：Wǒ xiǎng hē kāfēi." 
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-base">
+                        
+                        <!-- ピンイン入力補助タブ（キーボード） -->
+                        <div id="pinyin-pad" class="mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 transition-all">
+                            <!-- 母音選択タブ -->
+                            <div class="flex space-x-1.5 mb-2 border-b border-slate-200 pb-2 overflow-x-auto no-scrollbar" id="pinyin-tabs">
+                                <button type="button" data-vowel="a" class="pinyin-tab-btn active px-3 py-1 rounded-lg text-sm font-bold bg-rose-500 text-white shadow-sm">a</button>
+                                <button type="button" data-vowel="e" class="pinyin-tab-btn px-3 py-1 rounded-lg text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">e</button>
+                                <button type="button" data-vowel="i" class="pinyin-tab-btn px-3 py-1 rounded-lg text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">i</button>
+                                <button type="button" data-vowel="o" class="pinyin-tab-btn px-3 py-1 rounded-lg text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">o</button>
+                                <button type="button" data-vowel="u" class="pinyin-tab-btn px-3 py-1 rounded-lg text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">u</button>
+                                <button type="button" data-vowel="v" class="pinyin-tab-btn px-3 py-1 rounded-lg text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">ü</button>
+                            </div>
+                            <!-- 声調ボタン一覧 -->
+                            <div id="pinyin-tones" class="grid grid-cols-5 gap-1.5">
+                                <!-- JSで動的にボタンを生成 (1声〜4声 + 軽声) -->
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1.5 text-right">タップするとカーソル位置に挿入されます</p>
+                        </div>
+                    </div>
+
+                    <!-- 日本語の意味 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">日本語の意味 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="input-meaning" required placeholder="例：私はコーヒーが飲みたいです。" 
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-base">
+                    </div>
+
+                    <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold py-3.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center space-x-2">
+                        <i data-lucide="save" class="w-5 h-5"></i>
+                        <span>フレーズをメモする</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- 登録済みフレーズ一覧 -->
+            <div>
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-bold text-base text-slate-800 flex items-center">
+                        <i data-lucide="list" class="w-5 h-5 mr-2 text-slate-500"></i>
+                        覚えたフレーズ一覧 (<span id="total-count">0</span>)
+                    </h3>
+                    <button type="button" id="add-sample-btn" class="text-xs text-slate-500 hover:text-rose-600 underline">
+                        サンプルデータを追加
+                    </button>
+                </div>
+                <div id="phrase-list" class="space-y-3">
+                    <!-- JSでカードを生成 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- タブコンテンツ 2: 土曜日のテスト -->
+        <section id="view-test" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm text-center" id="test-start-screen">
+                <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="award" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-xl font-bold text-slate-800 mb-2">土曜日・確認テスト</h2>
+                <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+                    これまでにメモしたフレーズのテストを行います。<br>
+                    わからなかった問題や間違えた問題は自動的にリストアップされ、日曜日に集中復習できます！
+                </p>
+                <div class="bg-slate-50 p-4 rounded-xl mb-6 text-sm text-slate-700">
+                    出題対象フレーズ数: <span id="test-available-count" class="font-bold text-lg text-amber-600">0</span> 問
+                </div>
+                <button id="start-test-btn" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3.5 px-6 rounded-xl shadow-sm transition flex items-center justify-center space-x-2">
+                    <i data-lucide="play" class="w-5 h-5"></i>
+                    <span>テストを開始する</span>
+                </button>
+            </div>
+
+            <!-- テスト進行画面 -->
+            <div id="test-quiz-screen" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-500 mb-4">
+                    <span id="test-progress">問題 1 / 5</span>
+                    <span class="px-2.5 py-1 bg-amber-100 text-amber-700 rounded-full">確認テスト中</span>
+                </div>
+
+                <!-- 問題表示（日本語の意味から中国語＆ピンインを思い出す） -->
+                <div class="py-6 text-center border-y border-slate-100 my-2">
+                    <p class="text-xs text-slate-400 mb-2">この意味の中国語とピンインは？</p>
+                    <h3 id="test-question-meaning" class="text-xl sm:text-2xl font-bold text-slate-800">
+                        <!-- 日本語 -->
+                    </h3>
+                </div>
+
+                <!-- 答えを見る前のボタン -->
+                <div id="test-reveal-area" class="mt-6">
+                    <button id="test-show-answer-btn" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-xl transition">
+                        答えを見る
+                    </button>
+                </div>
+
+                <!-- 答え表示後の自己採点エリア -->
+                <div id="test-answer-area" class="hidden mt-6 space-y-5">
+                    <div class="bg-rose-50/70 border border-rose-100 p-4 rounded-xl text-center">
+                        <p id="test-answer-pinyin" class="text-sm sm:text-base text-rose-600 font-medium mb-1">
+                            <!-- ピンイン -->
+                        </p>
+                        <p id="test-answer-chinese" class="font-sc text-2xl sm:text-3xl font-bold text-slate-800">
+                            <!-- 中国語 -->
+                        </p>
+                        <button type="button" id="test-speak-btn" class="mt-3 inline-flex items-center space-x-1 text-xs bg-white border border-slate-200 px-3 py-1.5 rounded-full text-slate-600 hover:text-rose-600 shadow-sm">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            <span>発音を聞く</span>
+                        </button>
+                    </div>
+
+                    <div>
+                        <p class="text-xs text-center text-slate-500 mb-2">正しく思い出せましたか？</p>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button id="test-wrong-btn" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-3.5 px-4 rounded-xl transition flex flex-col items-center justify-center">
+                                <span class="text-base">わからなかった</span>
+                                <span class="text-[11px] font-normal mt-0.5">日曜日の復習へ追加</span>
+                            </button>
+                            <button id="test-correct-btn" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3.5 px-4 rounded-xl transition flex flex-col items-center justify-center shadow-sm">
+                                <span class="text-base">覚えていた！</span>
+                                <span class="text-[11px] font-normal mt-0.5">クリア</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- テスト完了画面 -->
+            <div id="test-result-screen" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm text-center">
+                <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-xl font-bold text-slate-800 mb-2">テストお疲れ様でした！</h2>
+                <p id="test-result-summary" class="text-sm text-slate-600 mb-6">
+                    <!-- 結果サマリー -->
+                </p>
+                <div class="space-y-3">
+                    <button id="go-review-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-sm transition">
+                        日曜日の復習リストを確認する
+                    </button>
+                    <button id="reset-test-btn" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl transition text-sm">
+                        テストトップに戻る
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- タブコンテンツ 3: 日曜日の復習 -->
+        <section id="view-review" class="hidden space-y-6">
+            <div class="bg-gradient-to-br from-indigo-600 to-blue-600 text-white p-6 rounded-2xl shadow-sm">
+                <div class="flex items-center space-x-3 mb-2">
+                    <div class="p-2 bg-white/20 rounded-xl">
+                        <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold">日曜日・弱点克服復習</h2>
+                        <p class="text-xs sm:text-sm text-indigo-100">テストでわからなかった問題を完璧にしよう！</p>
+                    </div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-white/20 flex justify-between items-center text-sm">
+                    <span>現在の要復習フレーズ数</span>
+                    <span class="font-bold text-xl"><span id="review-count-badge">0</span> 個</span>
+                </div>
+            </div>
+
+            <!-- 復習モード開始ボタン（要復習がある場合） -->
+            <div id="review-action-area" class="hidden">
+                <button id="start-review-quiz-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center space-x-2">
+                    <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                    <span>要復習フレーズをフラッシュカードで復習する</span>
+                </button>
+            </div>
+
+            <!-- 復習フラッシュカードUI -->
+            <div id="review-card-box" class="hidden bg-white p-6 rounded-2xl border-2 border-indigo-200 shadow-md">
+                <div class="flex justify-between items-center text-xs font-bold text-indigo-600 mb-3">
+                    <span id="review-card-progress">復習 1 / 3</span>
+                    <button id="close-review-card-btn" class="text-slate-400 hover:text-slate-600">閉じる ✕</button>
+                </div>
+                <div class="py-6 text-center">
+                    <p class="text-xs text-slate-400 mb-1">日本語の意味</p>
+                    <h3 id="review-card-meaning" class="text-xl font-bold text-slate-800 mb-4"></h3>
+                    
+                    <div id="review-card-secret" class="hidden bg-indigo-50 p-4 rounded-xl mt-4">
+                        <p id="review-card-pinyin" class="text-sm text-indigo-600 font-medium mb-1"></p>
+                        <p id="review-card-chinese" class="font-sc text-2xl font-bold text-slate-800"></p>
+                        <button type="button" id="review-speak-btn" class="mt-2 inline-flex items-center space-x-1 text-xs bg-white border border-indigo-200 px-3 py-1 rounded-full text-indigo-700">
+                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                            <span>音声</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button id="review-reveal-btn" class="w-full bg-slate-800 text-white font-bold py-3 rounded-xl">
+                    答えを表示
+                </button>
+
+                <div id="review-judge-btns" class="hidden grid grid-cols-2 gap-3 mt-2">
+                    <button id="review-still-hard-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-sm">
+                        まだ不安（残す）
+                    </button>
+                    <button id="review-mastered-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm">
+                        覚えた！（リストから卒業）
+                    </button>
+                </div>
+            </div>
+
+            <!-- 要復習リスト一覧 -->
+            <div>
+                <h3 class="font-bold text-base text-slate-800 mb-3">復習が必要なフレーズ</h3>
+                <div id="review-list" class="space-y-3">
+                    <!-- JSでカード生成 -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- トースト通知（alert代替） -->
+    <div id="toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-5 py-3 rounded-full shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center space-x-2">
+        <i data-lucide="info" class="w-4 h-4 text-rose-400"></i>
+        <span id="toast-msg">メッセージ</span>
+    </div>
+
+    <!-- カスタム確認モーダル（confirm代替） -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+            <h3 class="font-bold text-lg text-slate-800 mb-2">フレーズの削除</h3>
+            <p class="text-sm text-slate-600 mb-6">このフレーズをメモから削除してもよろしいですか？</p>
+            <div class="flex space-x-3">
+                <button id="modal-cancel-btn" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm transition">
+                    キャンセル
+                </button>
+                <button id="modal-delete-btn" class="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-sm transition">
+                    削除する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 下部ナビゲーションバー -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 pb-safe">
+        <div class="max-w-2xl mx-auto grid grid-cols-3 h-16">
+            <button type="button" data-tab="learn" class="nav-btn active flex flex-col items-center justify-center text-rose-600 font-bold transition">
+                <i data-lucide="pen-tool" class="w-5 h-5 mb-1"></i>
+                <span class="text-[11px]">平日: 3個メモ</span>
+            </button>
+            <button type="button" data-tab="test" class="nav-btn flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 font-medium transition relative">
+                <i data-lucide="file-check-2" class="w-5 h-5 mb-1"></i>
+                <span class="text-[11px]">土曜: テスト</span>
+            </button>
+            <button type="button" data-tab="review" class="nav-btn flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 font-medium transition relative">
+                <div class="relative">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5 mb-1"></i>
+                    <span id="nav-review-dot" class="hidden absolute -top-1 -right-2 w-2.5 h-2.5 bg-indigo-600 rounded-full border-2 border-white"></span>
+                </div>
+                <span class="text-[11px]">日曜: 弱点復習</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // ==========================================
+        // 1. データ定義と状態管理
+        // ==========================================
+        const STORAGE_KEY = 'chinese_3phrases_app_data_v1';
+
+        // ピンイン声調マッピング（1声, 2声, 3声, 4声, 軽声）
+        const PINYIN_MAP = {
+            'a': ['ā', 'á', 'ǎ', 'à', 'a'],
+            'e': ['ē', 'é', 'ě', 'è', 'e'],
+            'i': ['ī', 'í', 'ǐ', 'ì', 'i'],
+            'o': ['ō', 'ó', 'ǒ', 'ò', 'o'],
+            'u': ['ū', 'ú', 'ǔ', 'ù', 'u'],
+            'v': ['ǖ', 'ǘ', 'ǚ', 'ǜ', 'ü']
+        };
+
+        let phrases = [];
+        let currentActiveVowel = 'a';
+        let deleteTargetId = null;
+
+        // テスト用状態
+        let testQueue = [];
+        let currentTestIndex = 0;
+        let testWrongCount = 0;
+
+        // 復習フラッシュカード用状態
+        let reviewQueue = [];
+        let currentReviewIndex = 0;
+
+        // ==========================================
+        // 2. 初期化処理
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadData();
+            setupDayGuidance();
+            renderPinyinTones('a');
+            setupEventListeners();
+            updateAllUI();
+        });
+
+        // ローカルストレージからデータ読み込み
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    phrases = JSON.parse(raw);
+                }
+            } catch (e) {
+                console.error('データの読み込みに失敗しました', e);
+                phrases = [];
+            }
+        }
+
+        // ローカルストレージへデータ保存
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(phrases));
+            } catch (e) {
+                showToast('データの保存に失敗しました');
+            }
+        }
+
+        // 今日の日付文字列を取得 (YYYY-MM-DD)
+        function getTodayString() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // 曜日に応じたガイド表示と自動タブ提案
+        function setupDayGuidance() {
+            const now = new Date();
+            const day = now.getDay(); // 0:日曜, 6:土曜
+            const dayNames = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
+            
+            const badge = document.getElementById('today-badge');
+            const title = document.getElementById('day-title');
+            const desc = document.getElementById('day-desc');
+            const iconBox = document.getElementById('day-icon');
+
+            badge.textContent = `今日は${dayNames[day]}`;
+
+            if (day === 6) {
+                // 土曜日
+                title.textContent = '今日は土曜日！確認テストの日です';
+                desc.textContent = '今週覚えたフレーズが身についているか、下の「土曜: テスト」タブからテストに挑戦しましょう！';
+                iconBox.className = 'p-2.5 rounded-xl bg-amber-100 text-amber-600 shrink-0';
+                iconBox.innerHTML = '<i data-lucide="award" class="w-5 h-5"></i>';
+            } else if (day === 0) {
+                // 日曜日
+                title.textContent = '今日は日曜日！弱点復習の日です';
+                desc.textContent = '昨日のテストでわからなかった問題を「日曜: 弱点復習」タブでしっかり復習しましょう！';
+                iconBox.className = 'p-2.5 rounded-xl bg-indigo-100 text-indigo-600 shrink-0';
+                iconBox.innerHTML = '<i data-lucide="rotate-ccw" class="w-5 h-5"></i>';
+            } else {
+                // 平日
+                title.textContent = `今日は${dayNames[day]}！1日3フレーズ覚えよう`;
+                desc.textContent = '新しい中国語フレーズをピンインと一緒に3つメモして、土曜日のテストに備えましょう。';
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 3. ピンイン入力補助タブ（キーボード）機能
+        // ==========================================
+        function renderPinyinTones(vowel) {
+            currentActiveVowel = vowel;
+            const container = document.getElementById('pinyin-tones');
+            container.innerHTML = '';
+
+            const tones = PINYIN_MAP[vowel];
+            const toneLabels = ['1声 (ˉ)', '2声 (ˊ)', '3声 (ˇ)', '4声 (ˋ)', '軽声'];
+
+            tones.forEach((char, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'bg-white hover:bg-rose-50 active:bg-rose-100 border border-slate-200 rounded-lg py-2 flex flex-col items-center justify-center shadow-2xs transition';
+                btn.innerHTML = `
+                    <span class="text-lg font-bold text-slate-800 leading-none mb-1">${char}</span>
+                    <span class="text-[10px] text-slate-400">${toneLabels[idx]}</span>
+                `;
+                btn.addEventListener('click', () => insertPinyinChar(char));
+                container.appendChild(btn);
+            });
+        }
+
+        // ピンイン入力欄のカーソル位置に文字を挿入
+        function insertPinyinChar(char) {
+            const input = document.getElementById('input-pinyin');
+            const start = input.selectionStart || input.value.length;
+            const end = input.selectionEnd || input.value.length;
+            const text = input.value;
+
+            input.value = text.substring(0, start) + char + text.substring(end);
+            input.focus();
+            input.setSelectionRange(start + char.length, start + char.length);
+        }
+
+        // ==========================================
+        // 4. UI描画・更新処理
+        // ==========================================
+        function updateAllUI() {
+            updateDailyProgress();
+            renderPhraseList();
+            updateTestAvailableCount();
+            renderReviewList();
+            lucide.createIcons();
+        }
+
+        // 今日の目標（1日3個）プログレス更新
+        function updateDailyProgress() {
+            const today = getTodayString();
+            const todayCount = phrases.filter(p => p.createdDate === today).length;
+            const percentage = Math.min((todayCount / 3) * 100, 100);
+
+            document.getElementById('daily-progress-text').textContent = `${todayCount} / 3 個`;
+            const bar = document.getElementById('daily-progress-bar');
+            bar.style.width = `${percentage}%`;
+
+            if (todayCount >= 3) {
+                bar.classList.remove('bg-rose-500');
+                bar.classList.add('bg-emerald-500');
+            } else {
+                bar.classList.remove('bg-emerald-500');
+                bar.classList.add('bg-rose-500');
+            }
+        }
+
+        // メモしたフレーズ一覧の描画
+        function renderPhraseList() {
+            const listEl = document.getElementById('phrase-list');
+            document.getElementById('total-count').textContent = phrases.length;
+
+            if (phrases.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center text-slate-400">
+                        <p class="text-sm mb-2">まだフレーズが登録されていません。</p>
+                        <p class="text-xs">上のフォームから今日覚えたフレーズを3つ追加してみましょう！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 新しい順に並び替え
+            const sorted = [...phrases].sort((a, b) => b.id - a.id);
+
+            listEl.innerHTML = sorted.map(item => `
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex justify-between items-start gap-3">
+                    <div class="space-y-1 flex-1">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">${item.createdDate}</span>
+                            ${item.needsReview ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700">要復習</span>' : ''}
+                        </div>
+                        <p class="text-xs sm:text-sm text-rose-600 font-medium tracking-wide">${escapeHTML(item.pinyin)}</p>
+                        <p class="font-sc text-lg sm:text-xl font-bold text-slate-800">${escapeHTML(item.chinese)}</p>
+                        <p class="text-sm text-slate-600 pt-0.5">${escapeHTML(item.meaning)}</p>
+                    </div>
+                    <div class="flex flex-col space-y-2 shrink-0">
+                        <button type="button" onclick="speakChinese('${escapeQuotes(item.chinese)}')" title="発音を聞く"
+                            class="p-2.5 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-600 transition">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" onclick="openDeleteModal(${item.id})" title="削除"
+                            class="p-2.5 rounded-xl bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-500 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 5. 土曜日テスト機能
+        // ==========================================
+        function updateTestAvailableCount() {
+            document.getElementById('test-available-count').textContent = phrases.length;
+        }
+
+        function startTest() {
+            if (phrases.length === 0) {
+                showToast('まずはフレーズを1つ以上登録してください！');
+                return;
+            }
+
+            // シャッフルして出題キューを作成（最大10問、または全問）
+            testQueue = [...phrases].sort(() => Math.random() - 0.5);
+            currentTestIndex = 0;
+            testWrongCount = 0;
+
+            document.getElementById('test-start-screen').classList.add('hidden');
+            document.getElementById('test-result-screen').classList.add('hidden');
+            document.getElementById('test-quiz-screen').classList.remove('hidden');
+
+            showCurrentTestQuestion();
+        }
+
+        function showCurrentTestQuestion() {
+            const current = testQueue[currentTestIndex];
+            document.getElementById('test-progress').textContent = `問題 ${currentTestIndex + 1} / ${testQueue.length}`;
+            document.getElementById('test-question-meaning').textContent = current.meaning;
+            document.getElementById('test-answer-pinyin').textContent = current.pinyin;
+            document.getElementById('test-answer-chinese').textContent = current.chinese;
+
+            // 表示リセット
+            document.getElementById('test-reveal-area').classList.remove('hidden');
+            document.getElementById('test-answer-area').classList.add('hidden');
+        }
+
+        function handleTestAnswer(isCorrect) {
+            const current = testQueue[currentTestIndex];
+            const targetIndex = phrases.findIndex(p => p.id === current.id);
+
+            if (targetIndex !== -1) {
+                if (!isCorrect) {
+                    // わからなかった場合：日曜日の復習フラグをONにする
+                    phrases[targetIndex].needsReview = true;
+                    testWrongCount++;
+                } else {
+                    // 正解した場合：すでに要復習だった場合は解除するかそのままにするか（今回はテスト正解で解除）
+                    phrases[targetIndex].needsReview = false;
+                }
+                saveData();
+            }
+
+            currentTestIndex++;
+            if (currentTestIndex < testQueue.length) {
+                showCurrentTestQuestion();
+            } else {
+                finishTest();
+            }
+        }
+
+        function finishTest() {
+            document.getElementById('test-quiz-screen').classList.add('hidden');
+            document.getElementById('test-result-screen').classList.remove('hidden');
+
+            const correctCount = testQueue.length - testWrongCount;
+            const summary = document.getElementById('test-result-summary');
+            
+            if (testWrongCount > 0) {
+                summary.innerHTML = `${testQueue.length}問中 <span class="font-bold text-emerald-600">${correctCount}問</span> 正解！<br>わからなかった <span class="font-bold text-rose-600">${testWrongCount}問</span> を日曜日の復習リストに追加しました。`;
+            } else {
+                summary.innerHTML = `全 ${testQueue.length}問 正解！素晴らしいです！<br>完璧に覚えていますね。`;
+            }
+            updateAllUI();
+        }
+
+        // ==========================================
+        // 6. 日曜日復習機能
+        // ==========================================
+        function renderReviewList() {
+            const reviewItems = phrases.filter(p => p.needsReview);
+            const listEl = document.getElementById('review-list');
+            const badge = document.getElementById('review-count-badge');
+            const actionArea = document.getElementById('review-action-area');
+            const navDot = document.getElementById('nav-review-dot');
+
+            badge.textContent = reviewItems.length;
+
+            if (reviewItems.length > 0) {
+                actionArea.classList.remove('hidden');
+                navDot.classList.remove('hidden');
+            } else {
+                actionArea.classList.add('hidden');
+                navDot.classList.add('hidden');
+            }
+
+            if (reviewItems.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center text-slate-400">
+                        <i data-lucide="party-popper" class="w-8 h-8 mx-auto mb-2 text-indigo-400"></i>
+                        <p class="text-sm font-medium text-slate-600 mb-1">現在、復習が必要な問題はありません！</p>
+                        <p class="text-xs">土曜日のテストで「わからなかった」を選んだフレーズがここに集まります。</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = reviewItems.map(item => `
+                <div class="bg-white p-4 rounded-2xl border border-indigo-100 shadow-2xs flex justify-between items-center gap-3">
+                    <div class="space-y-1">
+                        <p class="text-xs text-indigo-600 font-medium">${escapeHTML(item.pinyin)}</p>
+                        <p class="font-sc text-lg font-bold text-slate-800">${escapeHTML(item.chinese)}</p>
+                        <p class="text-sm text-slate-600">${escapeHTML(item.meaning)}</p>
+                    </div>
+                    <div class="flex items-center space-x-2 shrink-0">
+                        <button type="button" onclick="speakChinese('${escapeQuotes(item.chinese)}')"
+                            class="p-2.5 rounded-xl bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" onclick="markAsMastered(${item.id})"
+                            class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition">
+                            覚えた！
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function markAsMastered(id) {
+            const idx = phrases.findIndex(p => p.id === id);
+            if (idx !== -1) {
+                phrases[idx].needsReview = false;
+                saveData();
+                updateAllUI();
+                showToast('復習リストから卒業しました！');
+            }
+        }
+
+        // 復習フラッシュカード機能
+        function startReviewFlashcards() {
+            reviewQueue = phrases.filter(p => p.needsReview);
+            if (reviewQueue.length === 0) return;
+
+            currentReviewIndex = 0;
+            document.getElementById('review-card-box').classList.remove('hidden');
+            showReviewCard();
+        }
+
+        function showReviewCard() {
+            if (reviewQueue.length === 0) {
+                document.getElementById('review-card-box').classList.add('hidden');
+                return;
+            }
+            const item = reviewQueue[currentReviewIndex];
+            document.getElementById('review-card-progress').textContent = `復習 ${currentReviewIndex + 1} / ${reviewQueue.length}`;
+            document.getElementById('review-card-meaning').textContent = item.meaning;
+            document.getElementById('review-card-pinyin').textContent = item.pinyin;
+            document.getElementById('review-card-chinese').textContent = item.chinese;
+
+            document.getElementById('review-card-secret').classList.add('hidden');
+            document.getElementById('review-reveal-btn').classList.remove('hidden');
+            document.getElementById('review-judge-btns').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 7. 音声読み上げ（Web Speech API）
+        // ==========================================
+        function speakChinese(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast('お使いのブラウザは音声読み上げに対応していません');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const uttr = new SpeechSynthesisUtterance(text);
+            uttr.lang = 'zh-CN';
+            uttr.rate = 0.85; // 少しゆっくりめに発音
+            window.speechSynthesis.speak(uttr);
+        }
+
+        // ==========================================
+        // 8. イベントリスナー設定
+        // ==========================================
+        function setupEventListeners() {
+            // ナビゲーションタブ切り替え
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetTab = btn.dataset.tab;
+                    switchTab(targetTab);
+                });
+            });
+
+            // ピンイン母音タブ切り替え
+            document.querySelectorAll('.pinyin-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.pinyin-tab-btn').forEach(b => {
+                        b.className = 'pinyin-tab-btn px-3 py-1 rounded-lg text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+                    });
+                    btn.className = 'pinyin-tab-btn active px-3 py-1 rounded-lg text-sm font-bold bg-rose-500 text-white shadow-sm';
+                    renderPinyinTones(btn.dataset.vowel);
+                });
+            });
+
+            // ピンイン補助パッドの表示/非表示切り替え
+            const togglePadBtn = document.getElementById('toggle-pinyin-pad');
+            const pinyinPad = document.getElementById('pinyin-pad');
+            togglePadBtn.addEventListener('click', () => {
+                const isHidden = pinyinPad.classList.contains('hidden');
+                if (isHidden) {
+                    pinyinPad.classList.remove('hidden');
+                    togglePadBtn.innerHTML = '<i data-lucide="keyboard" class="w-3.5 h-3.5 mr-1"></i>入力補助タブを隠す';
+                } else {
+                    pinyinPad.classList.add('hidden');
+                    togglePadBtn.innerHTML = '<i data-lucide="keyboard" class="w-3.5 h-3.5 mr-1"></i>ピンイン入力タブを表示';
+                }
+                lucide.createIcons();
+            });
+
+            // フレーズ登録フォーム送信
+            document.getElementById('phrase-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const chinese = document.getElementById('input-chinese').value.trim();
+                const pinyin = document.getElementById('input-pinyin').value.trim();
+                const meaning = document.getElementById('input-meaning').value.trim();
+
+                if (!chinese || !pinyin || !meaning) return;
+
+                const newPhrase = {
+                    id: Date.now(),
+                    chinese,
+                    pinyin,
+                    meaning,
+                    createdDate: getTodayString(),
+                    needsReview: false
+                };
+
+                phrases.push(newPhrase);
+                saveData();
+
+                // フォームリセット
+                document.getElementById('input-chinese').value = '';
+                document.getElementById('input-pinyin').value = '';
+                document.getElementById('input-meaning').value = '';
+
+                updateAllUI();
+                
+                const todayCount = phrases.filter(p => p.createdDate === getTodayString()).length;
+                if (todayCount === 3) {
+                    showToast('🎉 今日の目標（3フレーズ）を達成しました！');
+                } else {
+                    showToast('フレーズをメモしました！');
+                }
+            });
+
+            // サンプルデータ追加
+            document.getElementById('add-sample-btn').addEventListener('click', () => {
+                const today = getTodayString();
+                const samples = [
+                    { id: Date.now() + 1, chinese: '我想喝咖啡。', pinyin: 'Wǒ xiǎng hē kāfēi.', meaning: '私はコーヒーが飲みたいです。', createdDate: today, needsReview: false },
+                    { id: Date.now() + 2, chinese: '这个多少钱？', pinyin: 'Zhège duōshao qián?', meaning: 'これはいくらですか？', createdDate: today, needsReview: false },
+                    { id: Date.now() + 3, chinese: '很高兴认识你。', pinyin: 'Hěn gāoxìng rènshi nǐ.', meaning: 'お会いできて嬉しいです。', createdDate: today, needsReview: false }
+                ];
+                phrases.push(...samples);
+                saveData();
+                updateAllUI();
+                showToast('サンプルフレーズを3つ追加しました');
+            });
+
+            // テスト関連ボタン
+            document.getElementById('start-test-btn').addEventListener('click', startTest);
+            document.getElementById('test-show-answer-btn').addEventListener('click', () => {
+                document.getElementById('test-reveal-area').classList.add('hidden');
+                document.getElementById('test-answer-area').classList.remove('hidden');
+            });
+            document.getElementById('test-speak-btn').addEventListener('click', () => {
+                const current = testQueue[currentTestIndex];
+                if (current) speakChinese(current.chinese);
+            });
+            document.getElementById('test-wrong-btn').addEventListener('click', () => handleTestAnswer(false));
+            document.getElementById('test-correct-btn').addEventListener('click', () => handleTestAnswer(true));
+            document.getElementById('reset-test-btn').addEventListener('click', () => {
+                document.getElementById('test-result-screen').classList.add('hidden');
+                document.getElementById('test-start-screen').classList.remove('hidden');
+            });
+            document.getElementById('go-review-btn').addEventListener('click', () => {
+                switchTab('review');
+            });
+
+            // 復習フラッシュカード関連ボタン
+            document.getElementById('start-review-quiz-btn').addEventListener('click', startReviewFlashcards);
+            document.getElementById('close-review-card-btn').addEventListener('click', () => {
+                document.getElementById('review-card-box').classList.add('hidden');
+            });
+            document.getElementById('review-reveal-btn').addEventListener('click', () => {
+                document.getElementById('review-card-secret').classList.remove('hidden');
+                document.getElementById('review-reveal-btn').classList.add('hidden');
+                document.getElementById('review-judge-btns').classList.remove('hidden');
+            });
+            document.getElementById('review-speak-btn').addEventListener('click', () => {
+                const item = reviewQueue[currentReviewIndex];
+                if (item) speakChinese(item.chinese);
+            });
+            document.getElementById('review-still-hard-btn').addEventListener('click', () => {
+                currentReviewIndex = (currentReviewIndex + 1) % reviewQueue.length;
+                showReviewCard();
+            });
+            document.getElementById('review-mastered-btn').addEventListener('click', () => {
+                const item = reviewQueue[currentReviewIndex];
+                markAsMastered(item.id);
+                reviewQueue.splice(currentReviewIndex, 1);
+                if (reviewQueue.length === 0) {
+                    document.getElementById('review-card-box').classList.add('hidden');
+                    showToast('🎉 すべての復習が完了しました！');
+                } else {
+                    currentReviewIndex = currentReviewIndex % reviewQueue.length;
+                    showReviewCard();
+                }
+            });
+
+            // 削除モーダルボタン
+            document.getElementById('modal-cancel-btn').addEventListener('click', closeDeleteModal);
+            document.getElementById('modal-delete-btn').addEventListener('click', () => {
+                if (deleteTargetId !== null) {
+                    phrases = phrases.filter(p => p.id !== deleteTargetId);
+                    saveData();
+                    updateAllUI();
+                    showToast('フレーズを削除しました');
+                }
+                closeDeleteModal();
+            });
+        }
+
+        // タブ切り替え処理
+        function switchTab(tabName) {
+            document.getElementById('view-learn').classList.add('hidden');
+            document.getElementById('view-test').classList.add('hidden');
+            document.getElementById('view-review').classList.add('hidden');
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.remove('text-slate-400', 'font-medium');
+                    if (tabName === 'learn') btn.classList.add('text-rose-600', 'font-bold');
+                    if (tabName === 'test') btn.classList.add('text-amber-600', 'font-bold');
+                    if (tabName === 'review') btn.classList.add('text-indigo-600', 'font-bold');
+                } else {
+                    btn.classList.remove('text-rose-600', 'text-amber-600', 'text-indigo-600', 'font-bold');
+                    btn.classList.add('text-slate-400', 'font-medium');
+                }
+            });
+
+            // テスト画面に戻ったときはスタート画面にリセット
+            if (tabName === 'test') {
+                document.getElementById('test-start-screen').classList.remove('hidden');
+                document.getElementById('test-quiz-screen').classList.add('hidden');
+                document.getElementById('test-result-screen').classList.add('hidden');
+                updateTestAvailableCount();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // 9. ユーティリティ関数
+        // ==========================================
+        function openDeleteModal(id) {
+            deleteTargetId = id;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            deleteTargetId = null;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = message;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2800);
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>"']/g, match => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[match]));
+        }
+
+        function escapeQuotes(str) {
+            return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
