@@ -5,305 +5,279 @@
    <meta name="viewport" content="width=device-width, initial-scale=1.0">
    <title>毎日3文字！漢字マスターノート</title>
    <script src="https://cdn.tailwindcss.com"></script>
-   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
    <style>
        body {
            font-family: 'Zen Maru Gothic', 'Inter', sans-serif;
-           background-color: #f8fafc;
-           color: #1e293b;
+           background-color: #fdfbf7;
+           color: #2d3748;
        }
-       /* 画数やとめ・はね・はらいが分かりやすい教科書体フォント */
+       /* 教科書体（とめ・はね・はらいが分かりやすい字体） */
        .font-textbook {
-           font-family: 'Klee One', 'UD Digi Kyokasho N-R', 'YuKyokasho', serif;
+           font-family: 'Klee One', serif;
        }
-       /* 漢字練習用の十字リーダー線入りマス目 */
+       /* 漢字練習ノート風の十字リーダー線 */
        .kanji-grid-box {
            background-image:
                linear-gradient(to right, transparent 49.5%, #cbd5e1 49.5%, #cbd5e1 50.5%, transparent 50.5%),
                linear-gradient(to bottom, transparent 49.5%, #cbd5e1 49.5%, #cbd5e1 50.5%, transparent 50.5%);
            background-size: 100% 100%;
        }
-       /* スクロールバーの調整 */
-       ::-webkit-scrollbar {
-           width: 6px;
-           height: 6px;
-       }
-       ::-webkit-scrollbar-track {
-           background: #f1f5f9;
-       }
-       ::-webkit-scrollbar-thumb {
-           background: #cbd5e1;
-           border-radius: 9999px;
+       .tab-active {
+           border-bottom: 3px solid #f59e0b;
+           color: #b45309;
+           font-weight: 900;
        }
    </style>
 </head>
-<body class="min-h-screen flex flex-col bg-amber-50/40">
+<body class="min-h-screen flex flex-col">
 
    <!-- ヘッダー -->
-   <header class="bg-white border-b border-amber-200 sticky top-0 z-30 shadow-sm">
+   <header class="bg-white border-b border-amber-200 sticky top-0 z-30 shadow-xs">
        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
            <div class="flex items-center gap-2.5">
-               <div class="w-10 h-10 bg-amber-500 text-white rounded-xl flex items-center justify-center font-black text-xl shadow-sm">
+               <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xl font-black shadow-sm">
                    漢
                </div>
                <div>
                    <h1 class="text-lg sm:text-xl font-black text-slate-800 tracking-tight">毎日3文字！漢字マスター</h1>
-                   <p class="text-xs text-slate-500 font-medium">音読み・訓読みセットで楽しく定着</p>
+                   <p class="text-xs text-slate-500">音読み・訓読みセットで楽しく定着</p>
                </div>
            </div>
 
-           <!-- 進捗バッジ -->
-           <div class="flex items-center gap-3 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
-               <div class="text-xs font-bold text-amber-800">
-                   おぼえた漢字: <span id="mastered-count" class="text-base text-amber-600 font-black">0</span> / <span id="total-count">0</span>字
+           <!-- 進捗＆オートセーブバッジ -->
+           <div class="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
+               <div class="text-xs font-bold text-amber-800 flex items-center gap-2">
+                   <span>おぼえた漢字: <span id="mastered-count" class="text-base text-amber-600 font-black">0</span> / <span id="total-count">0</span>字</span>
+                   <span id="save-status-badge" class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">💾 自動保存ON</span>
                </div>
            </div>
        </div>
 
        <!-- ナビゲーションタブ -->
-       <div class="max-w-4xl mx-auto px-4 flex gap-2 pt-1">
-           <button onclick="switchTab('study')" id="tab-study" class="flex-1 py-2.5 px-3 text-sm sm:text-base font-bold rounded-t-xl border-b-4 border-amber-500 text-amber-700 bg-amber-50/80 transition-all">
+       <nav class="max-w-4xl mx-auto px-4 flex border-t border-slate-100 bg-white">
+           <button onclick="switchTab('study')" id="tab-study" class="flex-1 py-3 text-sm sm:text-base font-bold text-center tab-active transition-colors">
                ✏️ 今日の3文字を練習
            </button>
-           <button onclick="switchTab('add')" id="tab-add" class="flex-1 py-2.5 px-3 text-sm sm:text-base font-bold rounded-t-xl border-b-4 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-all">
+           <button onclick="switchTab('add')" id="tab-add" class="flex-1 py-3 text-sm sm:text-base font-bold text-slate-500 text-center hover:text-amber-600 transition-colors">
                ➕ 漢字を登録する
            </button>
-           <button onclick="switchTab('list')" id="tab-list" class="flex-1 py-2.5 px-3 text-sm sm:text-base font-bold rounded-t-xl border-b-4 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-all">
+           <button onclick="switchTab('list')" id="tab-list" class="flex-1 py-3 text-sm sm:text-base font-bold text-slate-500 text-center hover:text-amber-600 transition-colors">
                📚 漢字リスト・分類
            </button>
-       </div>
+       </nav>
    </header>
 
    <!-- メインコンテンツ -->
    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6">
 
-       <!-- 通知メッセージボックス（alertの代替） -->
-       <div id="toast-message" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-           <div class="bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-lg font-bold text-sm flex items-center gap-2">
+       <!-- メッセージ通知用トースト -->
+       <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+           <div class="bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-sm font-bold">
                <span id="toast-icon">✨</span>
-               <span id="toast-text">保存しました！</span>
+               <span id="toast-message">保存しました！</span>
            </div>
        </div>
 
-       <!-- ==========================================
-            1. 今日の3文字を練習ビュー
-       =========================================== -->
+       <!-- ① 今日の3文字を練習タブ -->
        <section id="view-study" class="space-y-6">
-           <!-- フィルター＆ミッションヘッダー -->
-           <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-               <div>
-                   <span class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-lg mb-1">
-                       1日の目標：3文字 × 2例文（合計6文）
-                   </span>
-                   <h2 class="text-lg font-black text-slate-800">声に出しながら、1回ずつていねいに書こう！</h2>
-               </div>
-               <div class="flex flex-wrap items-center gap-2">
-                   <select id="study-grade-filter" onchange="renderStudyCards()" class="bg-slate-50 border border-slate-300 text-slate-700 text-sm font-bold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400">
-                       <option value="all">すべての学年・分類</option>
-                       <option value="小1">小学1年生</option>
-                       <option value="小2">小学2年生</option>
-                       <option value="小3">小学3年生</option>
-                       <option value="小4">小学4年生</option>
-                       <option value="小5">小学5年生</option>
-                       <option value="小6">小学6年生</option>
+           <!-- コントロールバー -->
+           <div class="bg-white p-4 rounded-2xl shadow-xs border border-amber-100 flex flex-wrap items-center justify-between gap-3">
+               <div class="flex items-center gap-2 flex-wrap">
+                   <span class="text-sm font-bold text-slate-600">出題ジャンル:</span>
+                   <select id="study-grade-filter" onchange="pickNextThree()" class="bg-amber-50 border border-amber-200 text-slate-800 text-sm font-bold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                       <option value="all">すべて（未習得から3文字）</option>
+                       <option value="小1">小学1年生（80字）</option>
+                       <option value="小2">小学2年生（160字）</option>
+                       <option value="小3">小学3年生（200字）</option>
+                       <option value="小4">小学4年生（202字）</option>
+                       <option value="小5">小学5年生（193字）</option>
+                       <option value="小6">小学6年生（191字）</option>
                        <option value="中学">中高生・常用漢字</option>
-                       <option value="復習">読み替え・復習</option>
+                       <option value="復習">読み替え復習</option>
                    </select>
-                   <button onclick="pickNextThree()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm px-3.5 py-2 rounded-xl transition-colors">
-                       🔄 別の3文字にする
-                   </button>
+               </div>
+               <button onclick="pickNextThree()" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-xs transition-all flex items-center gap-1.5">
+                   🔄 別の3文字にする
+               </button>
+           </div>
+
+           <!-- 学習のコツガイド -->
+           <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-4 flex items-start gap-3">
+               <span class="text-2xl">💡</span>
+               <div class="text-xs sm:text-sm text-blue-900 space-y-1">
+                   <p class="font-bold">お子さんへの声かけポイント（1日合計6文）</p>
+                   <p>下の3つの漢字について、①と②の例文を<strong>読み方を声に出しながら1回ずつ</strong>紙のノートに書いたら「おぼえた！」を押しましょう（自動保存されます）。</p>
                </div>
            </div>
 
            <!-- 3文字カード表示エリア -->
            <div id="study-cards-container" class="grid grid-cols-1 md:grid-cols-3 gap-5">
-               <!-- JSで動的に3枚のカードを生成 -->
+               <!-- JSで動的にカード生成 -->
            </div>
 
-           <!-- 完了アクションエリア -->
-           <div id="study-complete-banner" class="hidden bg-gradient-to-r from-amber-400 to-orange-400 text-white p-6 rounded-2xl shadow-md text-center space-y-3">
-               <div class="text-4xl">🎉💮🎉</div>
-               <h3 class="text-xl font-black">今日の3文字ミッションクリア！</h3>
-               <p class="text-sm font-medium text-amber-50">声に出してしっかり書けたね！次の3文字にも挑戦する？</p>
-               <button onclick="pickNextThree()" class="bg-white text-amber-600 hover:bg-amber-50 font-black px-6 py-2.5 rounded-xl shadow-sm transition-transform active:scale-95">
-                   次の3文字へ進む ➔
-               </button>
+           <!-- すべて完了時のメッセージ -->
+           <div id="study-complete-banner" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-8 text-center space-y-3">
+               <div class="text-5xl">🎉</div>
+               <h2 class="text-xl font-black text-emerald-800">このジャンルの漢字はすべておぼえました！</h2>
+               <p class="text-sm text-emerald-700">素晴らしいですね！他の学年・ジャンルを選ぶか、「漢字リスト」から復習できます。</p>
            </div>
        </section>
 
-       <!-- ==========================================
-            2. 漢字を登録するビュー
-       =========================================== -->
-       <section id="view-add" class="hidden space-y-6">
-           <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
-               <h2 class="text-lg font-black text-slate-800 mb-1">新しい漢字を追加する</h2>
-               <p class="text-xs text-slate-500 mb-5">ドリルの漢字と、音読み・訓読みの短い例文を入力してください。</p>
+       <!-- ② 漢字を登録するタブ -->
+       <section id="view-add" class="hidden max-w-2xl mx-auto">
+           <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-xs border border-amber-100 space-y-6">
+               <div>
+                   <h2 class="text-xl font-black text-slate-800 flex items-center gap-2">
+                       <span>✍️</span> 新しい漢字・自分用の例文を追加
+                   </h2>
+                   <p class="text-xs sm:text-sm text-slate-500 mt-1">登録した漢字は自動で保存され、一覧や「今日の3文字」に反映されます。</p>
+               </div>
 
                <form id="add-kanji-form" onsubmit="handleAddKanji(event)" class="space-y-4">
                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                        <!-- 漢字1文字 -->
                        <div>
                            <label class="block text-xs font-bold text-slate-700 mb-1">覚えたい漢字 <span class="text-red-500">*</span></label>
-                           <input type="text" id="input-char" maxlength="1" required placeholder="例：島"
-                               class="w-full text-center text-3xl font-black h-14 bg-amber-50/50 border-2 border-amber-300 rounded-xl focus:outline-none focus:border-amber-500">
+                           <input type="text" id="input-char" maxlength="2" required placeholder="例：海" class="font-textbook w-full text-center text-3xl font-semibold bg-amber-50/50 border-2 border-amber-200 rounded-2xl py-2.5 focus:outline-none focus:border-amber-500">
                        </div>
 
-                       <!-- 学年・ジャンル -->
+                       <!-- 学年・レベル分類 -->
                        <div>
-                           <label class="block text-xs font-bold text-slate-700 mb-1">学年・ジャンル <span class="text-red-500">*</span></label>
-                           <select id="input-grade" class="w-full h-14 bg-slate-50 border border-slate-300 rounded-xl px-3 font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">
-                               <option value="小3" selected>小学3年生</option>
+                           <label class="block text-xs font-bold text-slate-700 mb-1">学年・レベル <span class="text-red-500">*</span></label>
+                           <select id="input-grade" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
                                <option value="小1">小学1年生</option>
                                <option value="小2">小学2年生</option>
+                               <option value="小3" selected>小学3年生</option>
                                <option value="小4">小学4年生</option>
                                <option value="小5">小学5年生</option>
                                <option value="小6">小学6年生</option>
                                <option value="中学">中高生・常用漢字</option>
-                               <option value="復習">読み替え・復習</option>
+                               <option value="復習">読み替え復習</option>
                            </select>
                        </div>
 
-                       <!-- 部首ジャンル -->
+                       <!-- 部首・ジャンル分類 -->
                        <div>
-                           <label class="block text-xs font-bold text-slate-700 mb-1">部首（ぶしゅ）分類</label>
-                           <select id="input-radical" class="w-full h-14 bg-slate-50 border border-slate-300 rounded-xl px-3 font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">
-                               <option value="その他・基本">その他・基本</option>
+                           <label class="block text-xs font-bold text-slate-700 mb-1">部首・グループ <span class="text-red-500">*</span></label>
+                           <select id="input-radical" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
                                <option value="うおへん（魚）">うおへん（魚）</option>
-                               <option value="にんべん（イ）">にんべん（イ）</option>
+                               <option value="にんべん（亻）">にんべん（亻）</option>
                                <option value="さんずい（氵）">さんずい（氵）</option>
                                <option value="きへん（木）">きへん（木）</option>
                                <option value="てへん（扌）">てへん（扌）</option>
                                <option value="くちへん（口）">くちへん（口）</option>
                                <option value="ごんべん（言）">ごんべん（言）</option>
                                <option value="いとへん（糸）">いとへん（糸）</option>
-                               <option value="しんにょう（辶）">しんにょう（辶）</option>
+                               <option value="かねへん（金）">かねへん（金）</option>
                                <option value="うかんむり（宀）">うかんむり（宀）</option>
-                               <option value="たけかんむり（⺮）">たけかんむり（⺮）</option>
+                               <option value="たけかんむり（竹）">たけかんむり（竹）</option>
                                <option value="くさかんむり（艹）">くさかんむり（艹）</option>
-                               <option value="やま・つち・ひ">やま・つち・ひ（山・土・火）</option>
-                               <option value="こざとへん・おおざと">こざとへん・おおざと（阝）</option>
+                               <option value="しんにょう（辶）">しんにょう（辶）</option>
+                               <option value="ひへん・にち（日）">ひへん・にち（日）</option>
+                               <option value="しめすへん（礻）">しめすへん（礻）</option>
+                               <option value="その他・基本">その他・基本</option>
                            </select>
                        </div>
                    </div>
 
-                   <!-- 読み方入力 -->
+                   <!-- 読み方 -->
                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                        <div>
                            <label class="block text-xs font-bold text-slate-700 mb-1">音読み（カタカナ）</label>
-                           <input type="text" id="input-onyomi" placeholder="例：トウ"
-                               class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
+                           <input type="text" id="input-onyomi" placeholder="例：カイ" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
                        </div>
                        <div>
                            <label class="block text-xs font-bold text-slate-700 mb-1">訓読み（ひらがな）</label>
-                           <input type="text" id="input-kunyomi" placeholder="例：しま"
-                               class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
+                           <input type="text" id="input-kunyomi" placeholder="例：うみ" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
                        </div>
                    </div>
 
                    <!-- 例文1・例文2 -->
-                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                       <div class="bg-blue-50/60 p-3.5 rounded-xl border border-blue-100">
-                           <label class="block text-xs font-black text-blue-800 mb-1">例文①（音読みの言葉など） <span class="text-red-500">*</span></label>
-                           <input type="text" id="input-ex1" required placeholder="例：小さな半島（はんとう）。"
-                               class="w-full bg-white border border-blue-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-400">
+                   <div class="space-y-3 pt-2 border-t border-slate-100">
+                       <div>
+                           <label class="block text-xs font-bold text-amber-800 mb-1">例文①（音読みを使った短い文や言葉・任意）</label>
+                           <input type="text" id="input-ex1" placeholder="例：海水浴に行く。（空欄なら自動ガイドが入ります）" class="w-full bg-amber-50/40 border border-amber-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
                        </div>
-                       <div class="bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-100">
-                           <label class="block text-xs font-black text-emerald-800 mb-1">例文②（訓読み・送り仮名など） <span class="text-red-500">*</span></label>
-                           <input type="text" id="input-ex2" required placeholder="例：島（しま）にわたる。"
-                               class="w-full bg-white border border-emerald-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                       <div>
+                           <label class="block text-xs font-bold text-emerald-800 mb-1">例文②（訓読み・別の読みを使った短い文や言葉・任意）</label>
+                           <input type="text" id="input-ex2" placeholder="例：広い海を見る。（空欄なら自動ガイドが入ります）" class="w-full bg-emerald-50/40 border border-emerald-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                       </div>
+                       <div>
+                           <label class="block text-xs font-bold text-slate-600 mb-1">書き方の注意メモ（任意）</label>
+                           <input type="text" id="input-note" placeholder="例：さんずいの点の位置に気をつける" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
                        </div>
                    </div>
 
-                   <!-- 注意ポイントメモ -->
-                   <div>
-                       <label class="block text-xs font-bold text-slate-700 mb-1">書き方の注意ポイント（任意）</label>
-                       <input type="text" id="input-note" placeholder="例：上の「⺮」を「艹」にしないように気をつけよう！"
-                           class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
-                   </div>
-
-                   <div class="pt-2 flex justify-end">
-                       <button type="submit" class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-white font-black px-8 py-3 rounded-xl shadow-sm transition-transform active:scale-95">
-                           ＋ この漢字をリストに登録する
-                       </button>
-                   </div>
+                   <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-black text-base py-3.5 rounded-2xl shadow-md transition-all">
+                       この漢字をリストに登録する
+                   </button>
                </form>
            </div>
        </section>
 
-       <!-- ==========================================
-            3. 漢字リスト・ジャンル分類ビュー
-       =========================================== -->
+       <!-- ③ 漢字リスト・分類タブ -->
        <section id="view-list" class="hidden space-y-5">
-           <!-- 絞り込みフィルターバー -->
-           <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+           <!-- 絞り込みフィルター -->
+           <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 space-y-3">
                <div class="flex flex-wrap items-center justify-between gap-2">
-                   <h2 class="text-base font-black text-slate-800">登録済みの漢字一覧</h2>
-                   <button onclick="resetToSampleData()" class="text-xs text-slate-400 hover:text-slate-600 underline">
-                       初期データ（今回のドリル分）に戻す
+                   <span class="text-sm font-black text-slate-700">🔍 学年・部首・キーワードで絞り込み</span>
+                   <button onclick="requestResetModal()" class="text-xs text-slate-400 hover:text-red-500 underline font-bold">
+                       学習記録を初期状態に戻す
                    </button>
                </div>
-
                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                   <!-- 学年フィルター -->
-                   <div>
-                       <label class="block text-[11px] font-bold text-slate-500 mb-1">学年・区分で絞り込み</label>
-                       <select id="list-filter-grade" onchange="renderKanjiList()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-700">
-                           <option value="all">すべて表示 (常用漢字2,136字＋α)</option>
-                           <option value="小1">小学1年生 (80字)</option>
-                           <option value="小2">小学2年生 (160字)</option>
-                           <option value="小3">小学3年生 (200字)</option>
-                           <option value="小4">小学4年生 (202字)</option>
-                           <option value="小5">小学5年生 (193字)</option>
-                           <option value="小6">小学6年生 (191字)</option>
-                           <option value="中学">中高生・常用漢字 (1,110字＋α)</option>
-                           <option value="復習">読み替え・復習</option>
-                       </select>
-                   </div>
+                   <select id="list-filter-grade" onchange="renderKanjiList()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold">
+                       <option value="all">すべての学年・レベル</option>
+                       <option value="小1">小学1年生（80字）</option>
+                       <option value="小2">小学2年生（160字）</option>
+                       <option value="小3">小学3年生（200字）</option>
+                       <option value="小4">小学4年生（202字）</option>
+                       <option value="小5">小学5年生（193字）</option>
+                       <option value="小6">小学6年生（191字）</option>
+                       <option value="中学">中高生・常用漢字</option>
+                       <option value="復習">読み替え復習</option>
+                   </select>
 
-                   <!-- 部首フィルター -->
-                   <div>
-                       <label class="block text-[11px] font-bold text-slate-500 mb-1">部首（ぶしゅ）で絞り込み</label>
-                       <select id="list-filter-radical" onchange="renderKanjiList()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-700">
-                           <option value="all">すべての部首</option>
-                           <option value="うおへん（魚）">うおへん（魚）</option>
-                           <option value="にんべん（イ）">にんべん（イ）</option>
-                           <option value="さんずい（氵）">さんずい（氵）</option>
-                           <option value="きへん（木）">きへん（木）</option>
-                           <option value="てへん（扌）">てへん（扌）</option>
-                           <option value="くちへん（口）">くちへん（口）</option>
-                           <option value="ごんべん（言）">ごんべん（言）</option>
-                           <option value="いとへん（糸）">いとへん（糸）</option>
-                           <option value="しんにょう（辶）">しんにょう（辶）</option>
-                           <option value="うかんむり（宀）">うかんむり（宀）</option>
-                           <option value="たけかんむり（⺮）">たけかんむり（⺮）</option>
-                           <option value="くさかんむり（艹）">くさかんむり（艹）</option>
-                           <option value="やま・つち・ひ">やま・つち・ひ（山・土・火）</option>
-                           <option value="こざとへん・おおざと">こざとへん・おおざと（阝）</option>
-                           <option value="その他・基本">その他・基本</option>
-                       </select>
-                   </div>
+                   <select id="list-filter-radical" onchange="renderKanjiList()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold">
+                       <option value="all">すべての部首・グループ</option>
+                       <option value="うおへん（魚）">うおへん（魚）</option>
+                       <option value="にんべん（亻）">にんべん（亻）</option>
+                       <option value="さんずい（氵）">さんずい（氵）</option>
+                       <option value="きへん（木）">きへん（木）</option>
+                       <option value="てへん（扌）">てへん（扌）</option>
+                       <option value="くちへん（口）">くちへん（口）</option>
+                       <option value="ごんべん（言）">ごんべん（言）</option>
+                       <option value="いとへん（糸）">いとへん（糸）</option>
+                       <option value="かねへん（金）">かねへん（金）</option>
+                       <option value="うかんむり（宀）">うかんむり（宀）</option>
+                       <option value="たけかんむり（竹）">たけかんむり（竹）</option>
+                       <option value="くさかんむり（艹）">くさかんむり（艹）</option>
+                       <option value="しんにょう（辶）">しんにょう（辶）</option>
+                       <option value="ひへん・にち（日）">ひへん・にち（日）</option>
+                       <option value="しめすへん（礻）">しめすへん（礻）</option>
+                       <option value="その他・基本">その他・基本</option>
+                   </select>
 
-                   <!-- 習得状況フィルター -->
-                   <div>
-                       <label class="block text-[11px] font-bold text-slate-500 mb-1">おぼえた状況</label>
-                       <select id="list-filter-status" onchange="renderKanjiList()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-700">
-                           <option value="all">すべて（未習得＋習得済）</option>
-                           <option value="unmastered">まだ練習中のみ</option>
-                           <option value="mastered">おぼえた！（完了）のみ</option>
-                       </select>
-                   </div>
+                   <select id="list-filter-status" onchange="renderKanjiList()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold">
+                       <option value="all">すべて（練習中＋おぼえた）</option>
+                       <option value="unmastered">まだおぼえていない（練習中）</option>
+                       <option value="mastered">おぼえた！（習得済）</option>
+                   </select>
                </div>
 
-               <!-- 漢字検索バー -->
-               <div class="pt-1">
-                   <input type="text" id="list-search-input" oninput="renderKanjiList()" placeholder="🔍 漢字・読み・例文で検索（例：森、カ、うみ...）"
-                       class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400">
+               <!-- 検索バー -->
+               <div class="relative">
+                   <input type="text" id="list-search-input" oninput="renderKanjiList()" placeholder="🔍 漢字・読み・例文で検索（例：森、カ、うみ、魚）" class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-4 pr-10 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
+                   <button onclick="document.getElementById('list-search-input').value=''; renderKanjiList();" class="absolute right-3 top-2.5 text-xs text-slate-400 hover:text-slate-600 font-bold">クリア</button>
                </div>
            </div>
 
            <!-- 件数表示 -->
            <div class="flex items-center justify-between px-1">
-               <p id="list-result-count" class="text-xs font-bold text-slate-500">表示中: 0字</p>
+               <p id="list-result-count" class="text-xs font-bold text-slate-500">該当件数: 0字</p>
                <p class="text-[11px] text-slate-400">※100件以上の場合は最初の100件を表示します</p>
            </div>
 
@@ -313,163 +287,297 @@
            </div>
        </section>
 
+       <!-- 誤削除防止用の確認モーダル -->
+       <div id="delete-confirm-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
+           <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+               <div class="flex items-center gap-3 text-red-600">
+                   <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-xl font-black">⚠️</div>
+                   <h3 class="text-lg font-black text-slate-800">漢字を削除しますか？</h3>
+               </div>
+               <p class="text-sm text-slate-600 font-medium">
+                   「<span id="delete-target-char" class="font-black text-slate-900 text-base"></span>」をリストから削除します。間違えて押した場合はキャンセルを押してください。
+               </p>
+               <div class="flex items-center justify-end gap-2 pt-2">
+                   <button onclick="closeDeleteModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+                       キャンセル
+                   </button>
+                   <button onclick="confirmDeleteKanji()" class="px-4 py-2.5 rounded-xl text-sm font-black text-white bg-red-500 hover:bg-red-600 shadow-sm transition-colors">
+                       削除する
+                   </button>
+               </div>
+           </div>
+       </div>
+
+       <!-- 初期化確認モーダル -->
+       <div id="reset-confirm-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
+           <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+               <div class="flex items-center gap-3 text-amber-600">
+                   <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-xl font-black">🔄</div>
+                   <h3 class="text-lg font-black text-slate-800">初期状態に戻しますか？</h3>
+               </div>
+               <p class="text-sm text-slate-600 font-medium">
+                   これまで「おぼえた！」にしたチェックや追加・削除した履歴がすべてリセットされます。よろしいですか？
+               </p>
+               <div class="flex items-center justify-end gap-2 pt-2">
+                   <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+                       キャンセル
+                   </button>
+                   <button onclick="executeResetData()" class="px-4 py-2.5 rounded-xl text-sm font-black text-white bg-amber-500 hover:bg-amber-600 shadow-sm transition-colors">
+                       リセットする
+                   </button>
+               </div>
+           </div>
+       </div>
+
    </main>
 
    <script>
+       const STORAGE_KEY = 'kanji_master_notebook_v1';
+
        // 詳細な例文つきの特別データ（ドリル収録漢字＋魚へん漢字）
        const detailedKanjiData = [
-           { id: 1, char: '帳', grade: '小3', radical: 'その他・基本', onyomi: 'チョウ', kunyomi: '', ex1: '帳面に書く。', ex2: '手帳を使う。', note: '巾（はば）の縦画をまっすぐ書こう。', mastered: false },
-           { id: 2, char: '代', grade: '小3', radical: 'にんべん（イ）', onyomi: 'ダイ・タイ', kunyomi: 'かわる・よ', ex1: '本の代金をはらう。', ex2: '代わりにいく。', note: '右側の斜めの画を長くのばそう。', mastered: false },
-           { id: 3, char: '曲', grade: '小3', radical: 'その他・基本', onyomi: 'キョク', kunyomi: 'まがる・まげる', ex1: '曲を聞く。', ex2: '右に曲がる。', note: '2本の縦画は少し内側に傾けよう。', mastered: false },
-           { id: 4, char: '投', grade: '小3', radical: 'てへん（扌）', onyomi: 'トウ', kunyomi: 'なげる', ex1: 'ボールを投げる。', ex2: '投手になる。', note: '右上の「几」ははねないよ。', mastered: false },
-           { id: 5, char: '宮', grade: '小3', radical: 'うかんむり（宀）', onyomi: 'キュウ', kunyomi: 'みや', ex1: 'お宮参り。', ex2: '王宮を見る。', note: '上の「口」より下の「口」を大きく書こう。', mastered: false },
-           { id: 6, char: '院', grade: '小3', radical: 'こざとへん・おおざと', onyomi: 'イン', kunyomi: '', ex1: '病院に行く。', ex2: '入院する。', note: 'こざとへんは3画で書こう。', mastered: false },
-           { id: 7, char: '礼', grade: '小3', radical: 'その他・基本', onyomi: 'レイ', kunyomi: '', ex1: 'お礼を言う。', ex2: '朝礼をする。', note: 'しめすへん（礻）の点の位置に注意！', mastered: false },
-           { id: 8, char: '等', grade: '小3', radical: 'たけかんむり（⺮）', onyomi: 'トウ', kunyomi: 'ひとしい', ex1: '一等になる。', ex2: '数が等しい。', note: '真ん中の横画を一番長く書こう。', mastered: false },
-           { id: 9, char: '炭', grade: '小3', radical: 'やま・つち・ひ', onyomi: 'タン', kunyomi: 'すみ', ex1: '木炭を使う。', ex2: '炭でやく。', note: '「山」の下に「灰」を書くよ。', mastered: false },
-           { id: 10, char: '羊', grade: '小3', radical: 'その他・基本', onyomi: 'ヨウ', kunyomi: 'ひつじ', ex1: '羊のむれ。', ex2: '羊毛のふく。', note: '3本の横画の間隔をそろえよう。', mastered: false },
-           { id: 11, char: '宿', grade: '小3', radical: 'うかんむり（宀）', onyomi: 'シュク', kunyomi: 'やど・やどる', ex1: '宿題をする。', ex2: '宿にとまる。', note: 'うかんむりの下に「イ」と「百」を書くよ。', mastered: false },
-           { id: 12, char: '丁', grade: '小3', radical: 'その他・基本', onyomi: 'チョウ', kunyomi: '', ex1: '一丁目。', ex2: '丁ねいに書く。', note: '縦画の最後をしっかりはねよう。', mastered: false },
-           { id: 13, char: '反', grade: '小3', radical: 'その他・基本', onyomi: 'ハン', kunyomi: 'そる・そらす', ex1: '反対する。', ex2: '後ろに反る。', note: '2画目の左はらいをのびのび書こう。', mastered: false },
-           { id: 14, char: '君', grade: '小3', radical: 'くちへん（口）', onyomi: 'クン', kunyomi: 'きみ', ex1: '君の名まえ。', ex2: '田中君と遊ぶ。', note: '2画目の横画を右に突き出そう。', mastered: false },
-           { id: 15, char: '乗', grade: '小3', radical: 'その他・基本', onyomi: 'ジョウ', kunyomi: 'のる・のせる', ex1: '車に乗る。', ex2: '乗客が多い。', note: '書き順に気をつけて左右対称に書こう。', mastered: false },
-           { id: 16, char: '庭', grade: '小3', radical: 'その他・基本', onyomi: 'テイ', kunyomi: 'にわ', ex1: '庭で遊ぶ。', ex2: '庭園を歩く。', note: 'えんにょう（廴）の最後をしっかりはらおう。', mastered: false },
-           { id: 17, char: '研', grade: '小3', radical: 'その他・基本', onyomi: 'ケン', kunyomi: 'とぐ', ex1: '研究する。', ex2: 'はを研ぐ。', note: '「開」の中身（开）の形に注意しよう。', mastered: false },
-           { id: 18, char: '究', grade: '小3', radical: 'うかんむり（宀）', onyomi: 'キュウ', kunyomi: 'きわめる', ex1: '自由研究。', ex2: '道を究める。', note: 'あなかんむりの下に「九」を書くよ。', mastered: false },
-           { id: 19, char: '打', grade: '小3', radical: 'てへん（扌）', onyomi: 'ダ', kunyomi: 'うつ', ex1: 'くぎを打つ。', ex2: '打者になる。', note: 'てへんの3画目は下から上にはね上げるよ。', mastered: false },
-           { id: 20, char: '受', grade: '小3', radical: 'その他・基本', onyomi: 'ジュ', kunyomi: 'うける・うかる', ex1: 'テストを受ける。', ex2: '受験する。', note: '「ワ」のわかんむりの形に気をつけよう。', mastered: false },
-           { id: 21, char: '島', grade: '小3', radical: 'やま・つち・ひ', onyomi: 'トウ', kunyomi: 'しま', ex1: '島に行く。', ex2: '半島をまわる。', note: '「鳥」の下のれんが（灬）の代わりに「山」を書くよ。', mastered: false },
-           { id: 22, char: '追', grade: '小3', radical: 'しんにょう（辶）', onyomi: 'ツイ', kunyomi: 'おう', ex1: '兄を追う。', ex2: '追加する。', note: 'しんにょうは最後に書くよ。', mastered: false },
-           { id: 23, char: '実', grade: '小3', radical: 'うかんむり（宀）', onyomi: 'ジツ', kunyomi: 'み・みのる', ex1: '木の実をひろう。', ex2: '実物を見る。', note: '3本の横画の長さを少しずつ変えよう。', mastered: false },
-           { id: 24, char: '神', grade: '小3', radical: 'その他・基本', onyomi: 'シン・ジン', kunyomi: 'かみ', ex1: '神社に行く。', ex2: '神さまにおねがいする。', note: 'しめすへん（礻）の横は「申」を書くよ。', mastered: false },
-           { id: 25, char: '箱', grade: '小3', radical: 'たけかんむり（⺮）', onyomi: 'ソウ', kunyomi: 'はこ', ex1: '空き箱を使う。', ex2: '道具箱。', note: '上のたけかんむりをくさかんむりにしないよう注意！', mastered: false },
-           { id: 26, char: '湯', grade: '小3', radical: 'さんずい（氵）', onyomi: 'トウ', kunyomi: 'ゆ', ex1: 'お湯をわかす。', ex2: '銭湯に行く。', note: '右側は「日」の下に「一」を書いてから「勿」を書くよ。', mastered: false },
-           { id: 27, char: '他', grade: '小3', radical: 'にんべん（イ）', onyomi: 'タ', kunyomi: 'ほか', ex1: '他の人に聞く。', ex2: '他人のもの。', note: '右側の「也」の最後をしっかり上にはねよう。', mastered: false },
-           { id: 28, char: '身', grade: '小3', radical: 'その他・基本', onyomi: 'シン', kunyomi: 'み', ex1: '身長をはかる。', ex2: '身をかくす。', note: '最後の長い左はらいでバランスをとろう。', mastered: false },
-           { id: 29, char: '池', grade: '復習', radical: 'さんずい（氵）', onyomi: 'チ', kunyomi: 'いけ', ex1: 'かん電池。', ex2: '池のコイを見る。', note: '2年生で習った漢字の新しい読み方（チ）だよ。', mastered: false },
-           { id: 30, char: '外', grade: '復習', radical: 'その他・基本', onyomi: 'ガイ・ゲ', kunyomi: 'そと・はずれる', ex1: 'ぼたんが外れる。', ex2: '外国へ行く。', note: '「はずれる」という訓読みをおぼえよう。', mastered: false },
-           { id: 31, char: '行', grade: '復習', radical: 'その他・基本', onyomi: 'コウ・ギョウ', kunyomi: 'いく・ゆく・おこなう', ex1: '行く手を見る。', ex2: '通行する。', note: '「ゆく」という読み方をおぼえよう。', mastered: false },
-           { id: 32, char: '細', grade: '復習', radical: 'いとへん（糸）', onyomi: 'サイ', kunyomi: 'ほそい・こまか', ex1: '細かいお金。', ex2: '細い道。', note: '「こまか」という読み方をおぼえよう。', mastered: false },
-           { id: 33, char: '交', grade: '復習', radical: 'その他・基本', onyomi: 'コウ', kunyomi: 'まじわる・まぜる', ex1: '線が交わる。', ex2: '交通安全。', note: '「まじわる」という読み方をおぼえよう。', mastered: false },
-           { id: 34, char: '鯨', grade: '中学', radical: 'うおへん（魚）', onyomi: 'ゲイ', kunyomi: 'くじら', ex1: '捕鯨（ほげい）。', ex2: '大きな鯨（くじら）。', note: '魚へんに「京」と書くよ。', mastered: false },
-           { id: 35, char: '鮮', grade: '中学', radical: 'うおへん（魚）', onyomi: 'セン', kunyomi: 'あざやか', ex1: '新鮮（しんせん）な魚。', ex2: '色鮮やかな花。', note: '魚へんに「羊」と書くよ。', mastered: false },
-           { id: 36, char: '鮭', grade: '中学', radical: 'うおへん（魚）', onyomi: 'ケイ', kunyomi: 'さけ・しゃけ', ex1: '鮭（さけ）の切り身。', ex2: '紅鮭（べにざけ）。', note: '魚へんに「圭（土を2つ重ねる）」と書くよ。', mastered: false },
-           { id: 37, char: '鮪', grade: '中学', radical: 'うおへん（魚）', onyomi: 'イ', kunyomi: 'まぐろ', ex1: '本鮪（ほんまぐろ）。', ex2: '鮪のさしみ。', note: '魚へんに「有」と書くよ。', mastered: false },
-           { id: 38, char: '鯛', grade: '中学', radical: 'うおへん（魚）', onyomi: 'チョウ', kunyomi: 'たい', ex1: '真鯛（まだい）。', ex2: '鯛焼きを食べる。', note: '魚へんに「周」と書くよ。', mastered: false },
-           { id: 39, char: '鯉', grade: '中学', radical: 'うおへん（魚）', onyomi: 'リ', kunyomi: 'こい', ex1: '鯉（こい）のぼり。', ex2: '池の錦鯉（にしきごい）。', note: '魚へんに「里」と書くよ。', mastered: false },
-           { id: 40, char: '鯖', grade: '中学', radical: 'うおへん（魚）', onyomi: 'サ・セイ', kunyomi: 'さば', ex1: '鯖（さば）のみそ煮。', ex2: '塩鯖（しおさば）。', note: '魚へんに「青」と書くよ。', mastered: false },
-           { id: 41, char: '鰯', grade: '中学', radical: 'うおへん（魚）', onyomi: '', kunyomi: 'いわし', ex1: '鰯（いわし）のむれ。', ex2: 'めざし鰯。', note: '魚へんに「弱」と書く国字だよ。', mastered: false },
-           { id: 42, char: '鯵', grade: '中学', radical: 'うおへん（魚）', onyomi: 'ソウ', kunyomi: 'あじ', ex1: '鯵（あじ）のひらき。', ex2: '真鯵（まあじ）。', note: '魚へんに「参」と書くよ。', mastered: false },
-           { id: 43, char: '鮎', grade: '中学', radical: 'うおへん（魚）', onyomi: 'デン', kunyomi: 'あゆ', ex1: '川で鮎（あゆ）をつる。', ex2: '若鮎（わかあゆ）。', note: '魚へんに「占」と書くよ。', mastered: false }
+           // --- ドリル収録漢字（小3） ---
+           { char: "帳", grade: "小3", radical: "その他・基本", onyomi: "チョウ", kunyomi: "", ex1: "帳面に書く。", ex2: "手帳を使う。", note: "左の「巾」を細長く書く", mastered: false },
+           { char: "代", grade: "小3", radical: "にんべん（亻）", onyomi: "ダイ・タイ", kunyomi: "かわる・よ", ex1: "本の大事な代金をはらう。", ex2: "代わりに行く。", note: "右側の斜めの線をのびのびと", mastered: false },
+           { char: "曲", grade: "小3", radical: "ひへん・にち（日）", onyomi: "キョク", kunyomi: "まがる・まげる", ex1: "好きな曲を聞く。", ex2: "右に曲がる。", note: "縦の2本の線を突き出す", mastered: false },
+           { char: "投", grade: "小3", radical: "てへん（扌）", onyomi: "トウ", kunyomi: "なげる", ex1: "ボールを投げる。", ex2: "投手になる。", note: "右上の「几」ははねない", mastered: false },
+           { char: "宮", grade: "小3", radical: "うかんむり（宀）", onyomi: "キュウ", kunyomi: "みや", ex1: "お宮参りに行く。", ex2: "王宮を見る。", note: "下の「口」を少し大きく書く", mastered: false },
+           { char: "院", grade: "小3", radical: "その他・基本", onyomi: "イン", kunyomi: "", ex1: "病院に行く。", ex2: "入院する。", note: "こざとへんをスリムに書く", mastered: false },
+           { char: "礼", grade: "小3", radical: "しめすへん（礻）", onyomi: "レイ", kunyomi: "", ex1: "お礼を言う。", ex2: "朝礼をする。", note: "ネ（しめすへん）の点の数に注意", mastered: false },
+           { char: "等", grade: "小3", radical: "たけかんむり（竹）", onyomi: "トウ", kunyomi: "ひとしい", ex1: "一等になる。", ex2: "数が等しい。", note: "竹かんむりの下は「寺」", mastered: false },
+           { char: "炭", grade: "小3", radical: "その他・基本", onyomi: "タン", kunyomi: "すみ", ex1: "木炭を運ぶ。", ex2: "炭でやく。", note: "山の下に「灰」を書く", mastered: false },
+           { char: "羊", grade: "小3", radical: "その他・基本", onyomi: "ヨウ", kunyomi: "ひつじ", ex1: "羊のむれ。", ex2: "羊毛のふとん。", note: "横線3本の長さに気をつける", mastered: false },
+           { char: "宿", grade: "小3", radical: "うかんむり（宀）", onyomi: "シュク", kunyomi: "やど・やどる", ex1: "宿題をする。", ex2: "宿にとまる。", note: "うかんむりの下に「イ」と「百」", mastered: false },
+           { char: "丁", grade: "小3", radical: "その他・基本", onyomi: "チョウ", kunyomi: "", ex1: "一丁目の店。", ex2: "丁ねいに書く。", note: "最後の縦棒はしっかりはねる", mastered: false },
+           { char: "反", grade: "小3", radical: "その他・基本", onyomi: "ハン", kunyomi: "そる・そらす", ex1: "きそくに反する。", ex2: "後ろに反る。", note: "1画目は横向きに短く払う", mastered: false },
+           { char: "君", grade: "小3", radical: "くちへん（口）", onyomi: "クン", kunyomi: "きみ", ex1: "君の名まえ。", ex2: "田中君と遊ぶ。", note: "2画目の横線を長く突き出す", mastered: false },
+           { char: "乗", grade: "小3", radical: "その他・基本", onyomi: "ジョウ", kunyomi: "のる・のせる", ex1: "船に乗る。", ex2: "乗車けんを買う。", note: "左右の払いを大きく広げる", mastered: false },
+           { char: "庭", grade: "小3", radical: "その他・基本", onyomi: "テイ", kunyomi: "にわ", ex1: "庭の花を見る。", ex2: "庭園を歩く。", note: "えんにょうは最後に書く", mastered: false },
+           { char: "研", grade: "小3", radical: "その他・基本", onyomi: "ケン", kunyomi: "とぐ", ex1: "研究の発表。", ex2: "はを研ぐ。", note: "石へんを小さく、右を大きく", mastered: false },
+           { char: "究", grade: "小3", radical: "うかんむり（宀）", onyomi: "キュウ", kunyomi: "きわめる", ex1: "自由研究。", ex2: "学問を究める。", note: "あなかんむりの下に「九」", mastered: false },
+           { char: "打", grade: "小3", radical: "てへん（扌）", onyomi: "ダ", kunyomi: "うつ", ex1: "くぎを打つ。", ex2: "打者になる。", note: "てへん＋丁", mastered: false },
+           { char: "受", grade: "小3", radical: "その他・基本", onyomi: "ジュ", kunyomi: "うける・うかる", ex1: "相談を受ける。", ex2: "受験する。", note: "ワかんむりの下に「又」", mastered: false },
+           { char: "島", grade: "小3", radical: "その他・基本", onyomi: "トウ", kunyomi: "しま", ex1: "島にわたる。", ex2: "小さな半島。", note: "鳥のれんがの代わりに「山」", mastered: false },
+           { char: "追", grade: "小3", radical: "しんにょう（辶）", onyomi: "ツイ", kunyomi: "おう", ex1: "兄の後を追う。", ex2: "文を追記する。", note: "しんにょうは最後に書く", mastered: false },
+           { char: "実", grade: "小3", radical: "うかんむり（宀）", onyomi: "ジツ", kunyomi: "み・みのる", ex1: "実がなる。", ex2: "実物を見る。", note: "横線3本と「大」のバランス", mastered: false },
+           { char: "神", grade: "小3", radical: "しめすへん（礻）", onyomi: "シン・ジン", kunyomi: "かみ", ex1: "神さまにいのる。", ex2: "神社に行く。", note: "しめすへん（ネ）＋申", mastered: false },
+           { char: "箱", grade: "小3", radical: "たけかんむり（竹）", onyomi: "ソウ", kunyomi: "はこ", ex1: "箱に入れる。", ex2: "空き箱を使う。", note: "上の竹かんむりを草かんむりにしない", mastered: false },
+           { char: "湯", grade: "小3", radical: "さんずい（氵）", onyomi: "トウ", kunyomi: "ゆ", ex1: "お湯をさます。", ex2: "銭湯に行く。", note: "右側の「昜」の横線を忘れずに", mastered: false },
+           { char: "他", grade: "小3", radical: "にんべん（亻）", onyomi: "タ", kunyomi: "ほか", ex1: "他の人に聞く。", ex2: "他国の文化。", note: "にんべん＋也", mastered: false },
+           { char: "身", grade: "小3", radical: "その他・基本", onyomi: "シン", kunyomi: "み", ex1: "身長をはかる。", ex2: "身をかくす。", note: "最後の左払いを長くのばす", mastered: false },
+           // --- ドリル「読み方が新しい漢字」 ---
+           { char: "池", grade: "復習", radical: "さんずい（氵）", onyomi: "チ", kunyomi: "いけ", ex1: "かん電池。", ex2: "公園の池。", note: "新しい読み方「チ」を確認", mastered: false },
+           { char: "外", grade: "復習", radical: "その他・基本", onyomi: "ガイ", kunyomi: "そと・はずれる", ex1: "ぼたんが外れる。", ex2: "外国に行く。", note: "新しい読み方「はずれる」を確認", mastered: false },
+           { char: "行", grade: "復習", radical: "その他・基本", onyomi: "コウ・ギョウ", kunyomi: "いく・ゆく・おこなう", ex1: "行く手を見る。", ex2: "一行目を読む。", note: "新しい読み方「ゆく」を確認", mastered: false },
+           { char: "細", grade: "復習", radical: "いとへん（糸）", onyomi: "サイ", kunyomi: "ほそい・こまか", ex1: "細かいお金。", ex2: "細い道。", note: "新しい読み方「こまか」を確認", mastered: false },
+           { char: "交", grade: "復習", radical: "その他・基本", onyomi: "コウ", kunyomi: "まじわる・まぜる", ex1: "線が交わる。", ex2: "交通安全。", note: "新しい読み方「まじわる」を確認", mastered: false },
+           // --- 魚へん（魚）の漢字 ---
+           { char: "魚", grade: "小2", radical: "うおへん（魚）", onyomi: "ギョ", kunyomi: "うお・さかな", ex1: "金魚をかう。", ex2: "魚つりに行く。", note: "下の4つの点はバランスよく", mastered: false },
+           { char: "漁", grade: "小4", radical: "うおへん（魚）", onyomi: "ギョ・リョウ", kunyomi: "", ex1: "漁師になる。", ex2: "大漁をよろこぶ。", note: "さんずい＋魚", mastered: false },
+           { char: "鮮", grade: "中学", radical: "うおへん（魚）", onyomi: "セン", kunyomi: "あざやか", ex1: "新鮮な魚。", ex2: "鮮やかな色。", note: "魚へん＋羊", mastered: false },
+           { char: "鯨", grade: "中学", radical: "うおへん（魚）", onyomi: "ゲイ", kunyomi: "くじら", ex1: "大きな鯨。", ex2: "捕鯨船。", note: "魚へん＋京", mastered: false },
+           { char: "鮭", grade: "中学", radical: "うおへん（魚）", onyomi: "ケイ", kunyomi: "さけ・しゃけ", ex1: "鮭のおにぎり。", ex2: "川をのぼる鮭。", note: "魚へん＋圭（土が2つ）", mastered: false },
+           { char: "鮪", grade: "中学", radical: "うおへん（魚）", onyomi: "イ", kunyomi: "まぐろ", ex1: "鮪のおすし。", ex2: "本鮪。", note: "魚へん＋有", mastered: false },
+           { char: "鯛", grade: "中学", radical: "うおへん（魚）", onyomi: "チョウ", kunyomi: "たい", ex1: "お祝いの鯛。", ex2: "鯛焼きを食べる。", note: "魚へん＋周", mastered: false },
+           { char: "鯉", grade: "中学", radical: "うおへん（魚）", onyomi: "リ", kunyomi: "こい", ex1: "鯉のぼり。", ex2: "池の鯉。", note: "魚へん＋里", mastered: false },
+           { char: "鯖", grade: "中学", radical: "うおへん（魚）", onyomi: "サバ・セイ", kunyomi: "さば", ex1: "鯖のみそに。", ex2: "塩鯖をやく。", note: "魚へん＋青", mastered: false },
+           { char: "鰯", grade: "中学", radical: "うおへん（魚）", onyomi: "", kunyomi: "いわし", ex1: "鰯の群れ。", ex2: "目刺し鰯。", note: "魚へん＋弱", mastered: false },
+           { char: "鯵", grade: "中学", radical: "うおへん（魚）", onyomi: "ソウ", kunyomi: "あじ", ex1: "鯵のひらき。", ex2: "鯵フライ。", note: "魚へん＋参", mastered: false },
+           { char: "鮎", grade: "中学", radical: "うおへん（魚）", onyomi: "デン", kunyomi: "あゆ", ex1: "清流の鮎。", ex2: "鮎の塩焼き。", note: "魚へん＋占", mastered: false },
+           { char: "鰻", grade: "中学", radical: "うおへん（魚）", onyomi: "マン", kunyomi: "うなぎ", ex1: "鰻のかば焼き。", ex2: "土用の丑の日と鰻。", note: "魚へん＋曼", mastered: false },
+           { char: "鰹", grade: "中学", radical: "うおへん（魚）", onyomi: "ケン", kunyomi: "かつお", ex1: "鰹節をけずる。", ex2: "初鰹。", note: "魚へん＋堅", mastered: false }
        ];
 
-       // ==========================================
-       // 文部科学省 学習指導要領「学年別漢字配当表（全1,026字）」＋「中高生・常用漢字（1,110字）」
-       // ==========================================
-       const kyoikuKanjiByGrade = {
-           '小1': '一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六',
-           '小2': '引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話',
-           '小3': '悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和',
-           '小4': '愛案以衣位囲胃印英栄塩億加果貨課芽改械害街各覚完官管関観願希季紀喜旗器機議求救給挙漁共協鏡競極訓軍郡径型景芸欠結建健験固功好候航康告差菜最材昨札刷殺察参産散残士氏史司試児治辞失借種周祝順初松笑唱焼象照賞臣信成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲貯兆腸低底停的典伝徒努灯堂働特得毒熱念敗梅博飯飛費必票標不夫付府副粉兵別辺変便包法望牧末満未脈民無約勇要養浴利陸良料量輪類令冷例歴連老労録茨媛岡潟岐熊香佐埼崎滋鹿縄井沖栃奈梨阪阜',
-           '小5': '圧移因永営衛易益液演応往桜恩可仮価河過賀快解格確額刊幹慣眼基寄規技義逆久旧居許境均禁句群経潔件券険検限現減故個護効厚耕鉱構興講混査再災妻採際在財罪雑酸賛支志枝師資飼示似識質舎謝授修述術準序招承証条状常情織職制性政勢精製税責績接設舌絶銭祖素総造像増則測属率損退貸態団断築張提程適敵統銅導徳独任燃能破犯判版比肥非備俵評貧布婦富武復複仏編弁保墓報豊防貿暴務夢迷綿輸余預容略留領',
-           '小6': '異遺域宇映延沿我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除将傷障城蒸針仁垂推寸盛聖誠宣専泉洗染善奏窓創装層操蔵臓存尊宅担探誕段暖値宙忠著庁頂潮賃痛展討党糖届難乳認納脳派拝背肺俳班晩否批秘腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優幼欲翌乱卵覧裏律臨朗論',
-           '中学': '亜哀挨曖握扱宛嵐依威為畏萎偉椅彙違維慰緯壱逸芋咽姻淫陰隠韻唄鬱畝浦詠影鋭疫悦越閲宴援炎煙猿鉛縁艶汚凹押旺欧殴翁奥憶虞乙卸穏佳苛架華菓渦嫁暇禍靴寡稼蚊拐懐劾涯垣核殻嚇較獲穫岳顎掛括喝渇葛滑褐轄且釜鎌刈甘汗缶肝冠陥乾勘患貫喚堪換敢棺款閑勧寛憾還環韓艦鑑含玩頑企伎忌奇祈軌既飢鬼亀幾棋棄毀畿輝騎宜偽欺儀戯擬犠菊吉喫詰却脚虐及丘朽巨拒拠虚距御凶叫狂況狭挟恐恭脅矯響驚仰凝暁斤均菌琴僅緊錦謹吟駆愚偶遇隅串屈掘繰勲薫刑茎契恵啓掲渓蛍傾携継詣慶憬憩鶏迎鯨隙撃桁傑肩堅遣賢謙鍵繭顕懸幻玄弦雇誇鼓互碁勾孔巧甲江坑抗攻更恒拘肯郊荒香侯控慌硬絞項溝綱酵稿衡購拷剛傲豪克酷獄駒込頃婚痕紺魂墾懇佐沙唆詐鎖挫采砕宰栽彩斎債催塞歳載剤咲削搾索錯刹拶撮擦桟惨傘斬暫旨伺刺祉肢施恣脂紫嗣雌摯賜諮侍慈滋璽軸執湿嫉漆芝赦斜煮遮邪蛇酌釈爵寂朱狩殊珠腫趣儒寿咒需囚舟秀臭袖羞愁酬醜蹴襲汁充柔渋銃獣叔淑粛塾俊瞬旬巡盾准殉循潤遵庶緒如叙徐升召匠床抄肖尚昇沼宵症祥称渉紹訟掌晶焦硝粧詔詳丈冗浄剰畳壌嬢錠譲醸拭殖飾触嘱辱尻伸芯辛侵振浸紳唇娠診寝慎審震薪刃尽迅陣尋吹帥炊睡粋衰酔遂穂随髄枢崇据杉澄瀬是姓征牲婿請斥隻惜籍摂窃拙潜繊践遷薦鮮禅漸膳繕狙阻租措粗疎訴塑遡礎双壮荘捜挿桑掃曹曽爽喪痩葬僧遭槽踪燥霜騒藻妥堕惰駄耐怠胎泰袋逮替滞戴滝択卓拓託濯諾濁但脱奪棚誰丹旦胆淡嘆端綻鍛弾壇恥致遅痴稚畜逐蓄秩窒嫡抽衷鋳駐弔挑彫眺釣超跳徴嘲澄聴懲勅捗沈珍朕陳鎮椎墜塚漬坪爪鶴呈廷抵邸亭貞帝訂逓偵堤艇泥摘滴哲徹撤添填殿吐途渡塗賭奴怒到逃倒凍唐桃透悼盗陶塔搭棟痘筒稲踏謄藤闘騰洞胴峠匿督篤凸突屯豚頓貪鈍曇丼那謎鍋軟尼弐匂虹尿妊忍寧捻粘悩濃把覇婆罵杯排廃輩培媒賠拍泊迫舶薄漠縛爆肌鉢髪伐抜罰閥氾帆汎伴畔販煩頒範繁藩蛮盤妃彼披肥非卑飛疲秘被悲扉費碑罷避尾微匹泌姫漂苗描猫浜賓頻敏瓶扶怖附訃赴浮符腐膚賦譜侮舞封伏幅覆払沸紛雰噴墳憤弊幣壁癖蔑偏遍舗捕穂募慕簿芳邦奉抱泡胞砲縫亡乏忙坊妨忘房剖紡傍帽貌膨謀頬朴撲僕堀奔翻凡盆麻摩磨魔妹枚埋膜又抹魅岬蜜脈妙眠矛霧娘銘滅免麺茂妄盲耗猛網目黙紋躍癒諭愉唯幽悠湧猶裕雄誘憂融与誉妖庸揚揺溶腰瘍踊窯抑翼羅裸雷頼絡酪辣濫藍欄吏痢履離璃慄柳竜粒隆硫侶虜慮了涼猟陵僚寮瞭糧倫隣瑠涙累塁励戻鈴零霊隷齢暦劣烈恋廉錬炉露廊弄朗楼浪漏籠麓賄脇惑枠湾腕介戒皆諧慨該概塊壊怪悔魁瓦牙雅餓郭隔柿楷潰蓋骸阿憶臆牙瓦雅餓介戒皆諧慨該概骸蓋蓋崖涯垣核殻郭隔閣掛潟喝渇括活渇滑葛褐轄且株釜鎌刈干巻堪換敢棺款閑勧寛憾還環韓艦鑑含玩頑企伎忌奇祈軌既飢鬼亀幾棋棄毀畿輝騎宜偽欺儀戯擬犠菊吉喫詰却脚虐及丘朽巨拒拠虚距御凶叫狂況狭挟恐恭脅矯響驚仰凝暁斤均菌琴僅緊錦謹吟駆愚偶遇隅串屈掘繰勲薫刑茎契恵啓掲渓蛍傾携継詣慶憬憩鶏迎鯨隙撃桁傑肩堅遣賢謙鍵繭顕懸幻玄弦雇誇鼓互碁勾孔巧甲江坑抗攻更恒拘肯郊荒香侯控慌硬絞項溝綱酵稿衡購拷剛傲豪克酷獄駒込頃婚痕紺魂墾懇佐沙唆詐鎖挫采砕宰栽彩斎債催塞歳載剤咲削搾索錯刹拶撮擦桟惨傘斬暫旨伺刺祉肢施恣脂紫嗣雌摯賜諮侍慈滋璽軸執湿嫉漆芝赦斜煮遮邪蛇酌釈爵寂朱狩殊珠腫趣儒寿咒需囚舟秀臭袖羞愁酬醜蹴襲汁充柔渋銃獣叔淑粛塾俊瞬旬巡盾准殉循潤遵庶緒如叙徐升召匠床抄肖尚昇沼宵症祥称渉紹訟掌晶焦硝粧詔詳丈冗浄剰畳壌嬢錠譲醸拭殖飾触嘱辱尻伸芯辛侵振浸紳唇娠診寝慎審震薪刃尽迅陣尋吹帥炊睡粋衰酔遂穂随髄枢崇据杉澄瀬是姓征牲婿請斥隻惜籍摂窃拙潜繊践遷薦鮮禅漸膳繕狙阻租措粗疎訴塑遡礎双壮荘捜挿桑掃曹曽爽喪痩葬僧遭槽踪燥霜騒藻妥堕惰駄耐怠胎泰袋逮替滞戴滝択卓拓託濯諾濁但脱奪棚誰丹旦胆淡嘆端綻鍛弾壇恥致遅痴稚畜逐蓄秩窒嫡抽衷鋳駐弔挑彫眺釣超跳徴嘲澄聴懲勅捗沈珍朕陳鎮椎墜塚漬坪爪鶴呈廷抵邸亭貞帝訂逓偵堤艇泥摘滴哲徹撤添填殿吐途渡塗賭奴怒到逃倒凍唐桃透悼盗陶塔搭棟痘筒稲踏謄藤闘騰洞胴峠匿督篤凸突屯豚頓貪鈍曇丼那謎鍋軟尼弐匂虹尿妊忍寧捻粘悩濃把覇婆罵杯排廃輩培媒賠拍泊迫舶薄漠縛爆肌鉢髪伐抜罰閥氾帆汎伴畔販煩頒範繁藩蛮盤妃彼披肥非卑飛疲秘被悲扉費碑罷避尾微匹泌姫漂苗描猫浜賓頻敏瓶扶怖附訃赴浮符腐膚賦譜侮舞封伏幅覆払沸紛雰噴墳憤弊幣壁癖蔑偏遍舗捕穂募慕簿芳邦奉抱泡胞砲縫亡乏忙坊妨忘房剖紡傍帽貌膨謀頬朴撲僕堀奔翻凡盆麻摩磨魔妹枚埋膜又抹魅岬蜜脈妙眠矛霧娘銘滅免麺茂妄盲耗猛網目黙紋躍癒諭愉唯幽悠湧猶裕雄誘憂融与誉妖庸揚揺溶腰瘍踊窯抑翼羅裸雷頼絡酪辣濫藍欄吏痢履離璃慄柳竜粒隆硫侶虜慮了涼猟陵僚寮瞭糧倫隣瑠涙累塁励戻鈴零霊隷齢暦劣烈恋廉錬炉露廊弄朗楼浪漏籠麓賄脇惑枠湾腕'
+       // 部首の自動判定用マッピング
+       const radicalHints = {
+           "うおへん（魚）": "魚漁鮮鯨鮭鮪鯛鯉鯖鰯鯵鮎鰻鰹",
+           "にんべん（亻）": "休体何作住仕他代以位低似倍億件任伝仮仲価便信候借値停健側備働傷像僚",
+           "さんずい（氵）": "池汽海活河油波注泳洋流消深温港湖湯満漢漁演潔潮激洗濯測済混減液渇滑",
+           "きへん（木）": "木本村林森校相板枚柱根格案桜梅検業極楽様横橋機標樹権模枝材束条東果",
+           "てへん（扌）": "打投折技指持拾捕授接採探提損操担招拡批拝招振押描撃撮携",
+           "くちへん（口）": "口右名吉合向君味呼品員唱商問啓喜器嘆厳嘱",
+           "ごんべん（言）": "言計記語読話詩説認誕誠誤誌調談論課諸講謝識警議護訳許設評証詞試",
+           "いとへん（糸）": "糸紙細組終絵給結絶統経緑線編練縮績織縦総約級紀紅純素紫紳紺",
+           "かねへん（金）": "金銀鉄銅鉱銭鋼鏡録鎮針釣鈍銘鋭鋳",
+           "うかんむり（宀）": "字守安完定実客室宣家宿寒富察寧審寮宝宮",
+           "たけかんむり（竹）": "竹笑第笛答算筆等箱節管築簡籍簿",
+           "くさかんむり（艹）": "花草茶荷落葉薬英芽芸苦若菜著蒸蔵薄薪",
+           "しんにょう（辶）": "近返述迷追退送逃逆通速造連進週遊運過道達遠適選遺還辺",
+           "ひへん・にち（日）": "日早明映春星時晩晴暗暑暖暮暴曜曲",
+           "しめすへん（礻）": "礼社神祝祖福祈祥禅禍"
        };
 
-       // 簡略部首自動判定ヘルパー
+       // 学年別漢字データ（教育漢字1,026字＋中高生常用漢字1,110字＝常用漢字全2,136字）
+       const gradeKanjiStrings = {
+           "小1": "一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六",
+           "小2": "引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
+           "小3": "悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
+           "小4": "愛案以衣位茨印英栄媛塩岡億加果貨課芽賀改械害街各覚潟完官管関観願岐希季旗器機議求救給挙漁共協鏡競極熊訓軍郡径型景芸欠結建健験固功好香候康佐差菜最埼崎材昨刷察参散産残士氏史司姉滋鹿失借種周祝順初松笑唱焼照賞臣信成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特得毒熱念敗梅博飯飛必票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録",
+           "小5": "圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼紀基寄規喜技義逆久旧居許境均禁句群経潔件券険検絹権憲源減故個護効厚耕構講鉱混査再災妻採際在財罪殺雑酸賛支志枝師資飼示似識質舎謝授収修述術準序招承証条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導徳独任燃能破犯判版比肥非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴",
+           "小6": "胃異遺域宇映延沿恩我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴券絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除将傷障城蒸針仁垂推寸盛聖誠舌宣専泉洗染銭善奏窓創装層操蔵臓存尊退宅担探段暖値宙忠著庁頂腸潮賃痛敵展討党糖届難乳認納脳派拝背肺俳班晩否批秘俵腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優幼欲翌乱卵覧裏律臨朗論",
+           "中学": "亜哀挨曖握扱宛嵐依威為畏萎偉椅彙違維慰緯壱逸芋咽姻淫陰隠韻唄鬱畝浦詠影鋭疫悦越閲榎厭円宴援炎煙猿鉛縁艶汚凹押旺欧殴翁奥憶虞乙卸穏佳苛架華菓渦嫁暇禍靴寡稼蚊拐懐劾涯該概慨蓋骸垣柿核殻郭較隔獲嚇穫顎掛括喝渇滑褐轄且釜鎌刈甘汗缶肝冠陥乾勘患貫喚堪換敢棺款閑勧寛憾還環韓艦鑑含玩頑企伎忌奇祈軌既飢鬼亀幾棋棄毀畿輝騎宜偽欺儀戯擬犠菊吉喫詰却脚虐及丘朽巨拒拠虚距御凶叫狂況狭挟恐恭脅矯響驚仰凝暁斤均菌琴僅緊錦謹吟駆愚偶遇隅串屈掘繰勲薫刑茎契恵啓掲渓蛍傾携継詣慶憬憩鶏迎鯨隙撃桁傑肩堅遣賢謙鍵繭顕懸幻玄弦雇誇鼓互碁勾孔巧甲江坑抗攻更恒拘肯郊荒香侯控慌硬絞項溝綱酵稿衡購拷剛傲豪克酷獄駒込頃婚痕紺魂墾懇佐沙唆詐鎖挫采砕宰栽彩斎債催塞歳載剤咲削搾索錯刹拶撮擦桟惨傘斬暫旨伺刺祉肢施恣脂紫嗣雌摯賜諮侍慈滋璽軸執湿嫉漆芝赦斜煮遮邪蛇酌釈爵寂朱狩殊珠腫趣儒寿咒需囚舟秀臭袖羞愁酬醜蹴襲汁充柔渋銃獣叔淑粛塾俊瞬旬巡盾准殉循潤遵庶緒如叙徐升召匠床抄肖尚昇沼宵症祥称渉紹訟掌晶焦硝粧詔詳丈冗浄剰畳壌嬢錠譲醸拭殖飾触嘱辱尻伸芯辛侵振浸紳唇娠診寝慎審震薪刃尽迅陣尋吹帥炊睡粋衰酔遂穂随髄枢崇据杉澄瀬是姓征牲婿請斥隻惜籍摂窃拙潜繊践遷薦鮮禅漸膳繕狙阻租措粗疎訴塑遡礎双壮荘捜挿桑掃曹曽爽喪痩葬僧遭槽踪燥霜騒藻妥堕惰駄耐怠胎泰袋逮替滞戴滝択卓拓託濯諾濁但脱奪棚誰丹旦胆淡嘆端綻鍛弾壇恥致遅痴稚畜逐蓄秩窒嫡抽衷鋳駐弔挑彫眺釣超跳徴嘲澄聴懲勅捗沈珍朕陳鎮椎墜塚漬坪爪鶴呈廷抵邸亭貞帝訂逓偵堤艇泥摘滴哲徹撤添填殿吐途渡塗賭奴怒到逃倒凍唐桃透悼盗陶塔搭棟痘筒稲踏謄藤闘騰洞胴峠匿督篤凸突屯豚頓貪鈍曇丼那謎鍋軟尼弐匂虹尿妊忍寧捻粘悩濃把覇婆罵杯排廃輩培媒賠拍泊迫舶薄漠縛爆肌鉢髪伐抜罰閥氾帆汎伴畔販煩頒範繁藩蛮盤妃彼披肥非卑飛疲秘被悲扉費碑罷避尾微匹泌姫漂苗描猫浜賓頻敏瓶扶怖附訃赴浮符腐膚賦譜侮舞封伏幅覆払沸紛雰噴墳憤弊幣壁癖蔑偏遍舗捕穂募慕簿芳邦奉抱泡胞砲縫亡乏忙坊妨忘房剖紡傍帽貌膨謀頬朴撲僕堀奔翻凡盆麻摩磨魔妹枚埋膜又抹魅岬蜜脈妙眠矛霧娘銘滅免麺茂妄盲耗猛網目黙紋躍癒諭愉唯幽悠湧猶裕雄誘憂融与誉妖庸揚揺溶腰瘍踊窯抑翼羅裸雷頼絡酪辣濫藍欄吏痢履離璃慄柳竜粒隆硫侶虜慮了涼猟陵僚寮瞭糧倫隣瑠涙累塁励戻鈴零霊隷齢暦劣烈恋廉錬炉露廊弄朗楼浪漏籠麓賄脇惑枠湾腕"
+       };
+
+       // 漢字1文字から部首を判定する関数
        function detectRadical(char) {
-           const radicalMap = {
-               '魚鯨鮮鮭鮪鯛鯉鯖鰯鯵鮎': 'うおへん（魚）',
-               '休体何作住使係倍借停健側像仁侍偽儀僧億': 'にんべん（イ）',
-               '池海汽活決湖港消深注波油洋流漁液演温河混済準洗測染潮沼滝漂沸滅溶潤': 'さんずい（氵）',
-               '林森村校机材松板柱根植様橋標機検桜枝杯梅桃棟棚欄': 'きへん（木）',
-               '打投持指拾折接操採探提損握押掛括挑排拍抜払捕揺': 'てへん（扌）',
-               '口右各合同じ名君告周唱問喜器喫叫吸吟唾嘆嘱': 'くちへん（口）',
-               '言計語記説話読詩調談課議護謝識証訳謙誇詐診誠詔誰訂討謎': 'ごんべん（言）',
-               '糸紙細組絵線練緑綿編総績織絹縮絞綱紺紳絶繊繕紡縫': 'いとへん（糸）',
-               '近遠週通道進運遊過達適選遺追逆巡迅遂遜逃透逼遍迷': 'しんにょう（辶）',
-               '空宇守安完定実客宮宿寒富察宝宅宣宴寛寂寝審寵': 'うかんむり（宀）',
-               '竹算答第筆等箱笑筋管築簡筒篤簿籠': 'たけかんむり（⺮）',
-               '花草茶荷落葉薬菜芽英蒸蔵荒薫葬蓄藩薄藻': 'くさかんむり（艹）',
-               '山岩岸島炭川州岳峠': 'やま・つち・ひ'
-           };
-           for (const [chars, rad] of Object.entries(radicalMap)) {
-               if (chars.includes(char)) return rad;
+           for (const [radName, chars] of Object.entries(radicalHints)) {
+               if (chars.includes(char)) return radName;
            }
-           return 'その他・基本';
+           return "その他・基本";
        }
 
-       // 全2,136字（教育漢字1,026字＋中高生常用漢字1,110字）＋特別データを統合して生成
+       // 全漢字データベースを構築する関数
        function buildFullKanjiDatabase() {
-           const db = [...detailedKanjiData];
-           const existingChars = new Set(db.map(item => item.char));
-           let autoId = 10000;
+           const list = [];
+           const seenChars = new Set();
+           let autoId = 1;
 
-           for (const [grade, charsStr] of Object.entries(kyoikuKanjiByGrade)) {
-               for (const char of charsStr) {
-                   if (!existingChars.has(char)) {
-                       existingChars.add(char);
-                       const label = grade === '中学' ? '中高生・常用漢字' : `${grade}で習う漢字`;
-                       db.push({
+           // 1. まず詳細な例文つきの漢字を登録
+           detailedKanjiData.forEach(item => {
+               if (!seenChars.has(item.char)) {
+                   seenChars.add(item.char);
+                   list.push({
+                       id: autoId++,
+                       char: item.char,
+                       grade: item.grade,
+                       radical: item.radical,
+                       onyomi: item.onyomi,
+                       kunyomi: item.kunyomi,
+                       ex1: item.ex1,
+                       ex2: item.ex2,
+                       note: item.note,
+                       mastered: false,
+                       isCustom: false
+                   });
+               }
+           });
+
+           // 2. 学年別の漢字をすべて展開して追加（重複スキップ）
+           for (const [grade, str] of Object.entries(gradeKanjiStrings)) {
+               for (const char of str) {
+                   if (!seenChars.has(char)) {
+                       seenChars.add(char);
+                       list.push({
                            id: autoId++,
                            char: char,
                            grade: grade,
                            radical: detectRadical(char),
-                           onyomi: '辞書・ドリルで確認',
-                           kunyomi: '辞書・ドリルで確認',
+                           onyomi: "音読み",
+                           kunyomi: "訓読み",
                            ex1: `「${char}」を使った熟語（音読み）を1つ書こう。`,
                            ex2: `「${char}」を使った言葉（訓読み）を1つ書こう。`,
-                           note: `${label}です。とめ・はね・はらいに気をつけて書こう！`,
-                           mastered: false
+                           note: "とめ・はね・はらいに気をつけて1回ずつていねいに書こう",
+                           mastered: false,
+                           isCustom: false
                        });
                    }
                }
            }
-           return db;
+
+           return list;
        }
 
-       // 状態管理（インメモリ）
-       let kanjiList = buildFullKanjiDatabase();
+       // アプリ状態
+       let kanjiList = [];
+       let deletedCharsSet = new Set();
        let currentThreeIds = [];
+       let pendingDeleteId = null;
+
+       // オートセーブ保存処理（localStorage）
+       function saveStateToStorage() {
+           const badge = document.getElementById('save-status-badge');
+           try {
+               const masteredChars = kanjiList.filter(k => k.mastered).map(k => k.char);
+               const customKanji = kanjiList.filter(k => k.isCustom);
+               const deletedChars = Array.from(deletedCharsSet);
+
+               const payload = {
+                   masteredChars,
+                   customKanji,
+                   deletedChars,
+                   updatedAt: Date.now()
+               };
+               localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+               if (badge) badge.textContent = '💾 自動保存済';
+           } catch (err) {
+               console.error('Save error:', err);
+               if (badge) badge.textContent = '⚠️ 保存失敗';
+           }
+       }
+
+       // オートセーブ読み込み処理
+       function loadStateFromStorage() {
+           let baseDb = buildFullKanjiDatabase();
+           try {
+               const raw = localStorage.getItem(STORAGE_KEY);
+               if (!raw) {
+                   kanjiList = baseDb;
+                   return;
+               }
+               const data = JSON.parse(raw);
+               const masteredSet = new Set(data.masteredChars || []);
+               deletedCharsSet = new Set(data.deletedChars || []);
+               const customItems = data.customKanji || [];
+
+               // 削除済みを除外
+               baseDb = baseDb.filter(k => !deletedCharsSet.has(k.char));
+
+               // カスタム登録漢字を先頭にマージ
+               const merged = [...customItems.filter(c => !deletedCharsSet.has(c.char))];
+               baseDb.forEach(item => {
+                   if (!merged.some(m => m.char === item.char)) {
+                       merged.push(item);
+                   }
+               });
+
+               // 習得済み状態を復元
+               merged.forEach(k => {
+                   k.mastered = masteredSet.has(k.char);
+               });
+
+               kanjiList = merged;
+           } catch (err) {
+               console.error('Load error:', err);
+               kanjiList = baseDb;
+           }
+       }
 
        // 初期化
        window.onload = function() {
+           loadStateFromStorage();
            pickNextThree();
            updateCounters();
        };
 
        // トースト通知表示
-       function showToast(text, icon = '✨') {
-           const toast = document.getElementById('toast-message');
-           document.getElementById('toast-text').textContent = text;
+       function showToast(msg, icon = '✨') {
+           const box = document.getElementById('toast-box');
+           document.getElementById('toast-message').textContent = msg;
            document.getElementById('toast-icon').textContent = icon;
-
-           toast.classList.remove('translate-y-20', 'opacity-0');
+           box.classList.remove('translate-y-20', 'opacity-0');
            setTimeout(() => {
-               toast.classList.add('translate-y-20', 'opacity-0');
-           }, 2500);
+               box.classList.add('translate-y-20', 'opacity-0');
+           }, 2600);
        }
 
        // タブ切り替え
        function switchTab(tabName) {
            ['study', 'add', 'list'].forEach(t => {
-               const view = document.getElementById(`view-${t}`);
+               document.getElementById(`view-${t}`).classList.add('hidden');
                const btn = document.getElementById(`tab-${t}`);
-               if (t === tabName) {
-                   view.classList.remove('hidden');
-                   btn.classList.add('border-amber-500', 'text-amber-700', 'bg-amber-50/80');
-                   btn.classList.remove('border-transparent', 'text-slate-500');
-               } else {
-                   view.classList.add('hidden');
-                   btn.classList.remove('border-amber-500', 'text-amber-700', 'bg-amber-50/80');
-                   btn.classList.add('border-transparent', 'text-slate-500');
-               }
+               btn.classList.remove('tab-active', 'text-amber-700');
+               btn.classList.add('text-slate-500');
            });
 
-           if (tabName === 'study') {
-               renderStudyCards();
-           } else if (tabName === 'list') {
+           document.getElementById(`view-${tabName}`).classList.remove('hidden');
+           const activeBtn = document.getElementById(`tab-${tabName}`);
+           activeBtn.classList.add('tab-active');
+           activeBtn.classList.remove('text-slate-500');
+
+           if (tabName === 'list') {
                renderKanjiList();
+           } else if (tabName === 'study') {
+               renderStudyCards();
            }
        }
 
@@ -490,7 +598,6 @@
                pool = pool.filter(k => k.grade === gradeFilter);
            }
 
-           // 現在の3文字と被らないように優先して選ぶ（数が少ない場合はそのまま）
            let candidates = pool.filter(k => !currentThreeIds.includes(k.id));
            if (candidates.length < 3) {
                candidates = pool;
@@ -506,7 +613,6 @@
            const banner = document.getElementById('study-complete-banner');
            const gradeFilter = document.getElementById('study-grade-filter').value;
 
-           // フィルター変更時に現在のIDリストが条件に合わなければ再取得
            let selected = currentThreeIds
                .map(id => kanjiList.find(k => k.id === id))
                .filter(k => k && (gradeFilter === 'all' || k.grade === gradeFilter));
@@ -520,114 +626,94 @@
            container.innerHTML = '';
 
            if (selected.length === 0) {
-               banner.classList.add('hidden');
-               container.innerHTML = `
-                   <div class="col-span-1 md:col-span-3 bg-white p-8 rounded-2xl border border-slate-200 text-center space-y-3">
-                       <div class="text-4xl">🏆</div>
-                       <h3 class="text-lg font-black text-slate-800">このジャンルの漢字はすべておぼえました！</h3>
-                       <p class="text-sm text-slate-500">新しい漢字を登録するか、別の学年・分類を選んでみよう！</p>
-                       <button onclick="switchTab('add')" class="bg-amber-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm">
-                           ＋ 新しい漢字を登録する
-                       </button>
-                   </div>
-               `;
-               return;
-           }
-
-           // 3枚すべてがmasteredになったかチェック
-           const allThreeDone = selected.every(k => k.mastered);
-           if (allThreeDone) {
                banner.classList.remove('hidden');
+               return;
            } else {
                banner.classList.add('hidden');
            }
 
            selected.forEach((kanji, index) => {
+               const isDone = kanji.mastered;
                const card = document.createElement('div');
-               card.className = `bg-white rounded-3xl p-5 border-2 transition-all flex flex-col justify-between shadow-sm ${
-                   kanji.mastered ? 'border-emerald-400 bg-emerald-50/20' : 'border-slate-200'
+               card.className = `bg-white rounded-3xl p-5 shadow-sm border-2 transition-all flex flex-col justify-between ${
+                   isDone ? 'border-emerald-400 bg-emerald-50/20' : 'border-amber-200'
                }`;
 
                card.innerHTML = `
                    <div>
                        <!-- 上部タグ -->
                        <div class="flex items-center justify-between mb-3">
-                           <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">
-                               ${index + 1}文字目・${kanji.grade}
+                           <span class="bg-amber-100 text-amber-800 text-xs font-black px-2.5 py-1 rounded-lg">
+                               ${index + 1}文字目 ・ ${kanji.grade}
                            </span>
-                           <span class="text-[11px] font-bold text-slate-400">${kanji.radical}</span>
+                           <span class="text-xs font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">
+                               ${kanji.radical}
+                           </span>
                        </div>
 
-                       <!-- 漢字マス目＆読み -->
+                       <!-- 漢字マス目（教科書体） -->
                        <div class="flex items-center gap-4 mb-4">
-                           <div class="font-textbook font-semibold w-24 h-24 shrink-0 bg-amber-50/50 border-2 border-amber-300 rounded-2xl kanji-grid-box flex items-center justify-center text-6xl text-slate-800 select-none">
+                           <div class="font-textbook font-semibold w-24 h-24 shrink-0 bg-amber-50/60 border-2 border-amber-300 rounded-2xl kanji-grid-box flex items-center justify-center text-6xl text-slate-800 shadow-inner select-none">
                                ${kanji.char}
                            </div>
                            <div class="space-y-1.5 text-xs">
-                               <div>
-                                   <span class="inline-block bg-blue-100 text-blue-800 font-black px-1.5 py-0.5 rounded mr-1">音</span>
-                                   <span class="font-bold text-slate-700">${kanji.onyomi || 'なし'}</span>
-                               </div>
-                               <div>
-                                   <span class="inline-block bg-emerald-100 text-emerald-800 font-black px-1.5 py-0.5 rounded mr-1">訓</span>
-                                   <span class="font-bold text-slate-700">${kanji.kunyomi || 'なし'}</span>
-                               </div>
+                               ${kanji.onyomi ? `<div><span class="inline-block bg-rose-100 text-rose-700 font-black px-1.5 py-0.5 rounded mr-1">音</span><span class="font-bold text-slate-700">${kanji.onyomi}</span></div>` : ''}
+                               ${kanji.kunyomi ? `<div><span class="inline-block bg-sky-100 text-sky-700 font-black px-1.5 py-0.5 rounded mr-1">訓</span><span class="font-bold text-slate-700">${kanji.kunyomi}</span></div>` : ''}
                            </div>
                        </div>
 
                        <!-- 2つの例文ボックス -->
-                       <div class="space-y-2 mb-4">
-                           <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-100">
-                               <div class="text-[10px] font-black text-blue-600 mb-0.5">① 声に出して1回書こう</div>
-                               <p class="text-sm font-bold text-slate-800">${highlightChar(kanji.ex1, kanji.char)}</p>
+                       <div class="space-y-2.5 mb-4">
+                           <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3">
+                               <span class="text-[11px] font-black text-amber-700 block mb-0.5">① ノートに書く文（音読みなど）</span>
+                               <p class="text-base font-bold text-slate-800">${highlightChar(kanji.ex1, kanji.char)}</p>
                            </div>
-                           <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
-                               <div class="text-[10px] font-black text-emerald-600 mb-0.5">② 読み方をかえて1回書こう</div>
-                               <p class="text-sm font-bold text-slate-800">${highlightChar(kanji.ex2, kanji.char)}</p>
+                           <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3">
+                               <span class="text-[11px] font-black text-emerald-700 block mb-0.5">② ノートに書く文（訓読みなど）</span>
+                               <p class="text-base font-bold text-slate-800">${highlightChar(kanji.ex2, kanji.char)}</p>
                            </div>
                        </div>
 
-                       <!-- 注意メモ -->
                        ${kanji.note ? `
-                           <div class="bg-amber-50/80 px-3 py-2 rounded-xl text-xs text-amber-900 font-medium mb-4 flex items-start gap-1.5">
-                               <span>💡</span>
-                               <span>${kanji.note}</span>
-                           </div>
-                       ` : ''}
+                       <div class="text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2 mb-4 flex items-center gap-1.5">
+                           <span>📌</span>
+                           <span>${kanji.note}</span>
+                       </div>` : ''}
                    </div>
 
-                   <!-- 完了ボタン -->
-                   <button onclick="toggleMastered(${kanji.id})" class="w-full py-3 rounded-xl font-black text-sm transition-all flex items-center justify-center gap-1.5 ${
-                       kanji.mastered
+                   <!-- おぼえたボタン -->
+                   <button onclick="toggleMastered(${kanji.id})" class="w-full py-3 rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 ${
+                       isDone
                        ? 'bg-emerald-500 text-white shadow-sm'
-                       : 'bg-slate-100 hover:bg-amber-500 hover:text-white text-slate-700'
+                       : 'bg-slate-100 hover:bg-emerald-500 hover:text-white text-slate-700'
                    }">
-                       ${kanji.mastered ? '💮 書けた！（おぼえた済）' : '⬜ 2文とも書けたらタップ！'}
+                       ${isDone ? '💮 おぼえた！（自動保存済）' : '⬜ 書けたら「おぼえた！」を押す'}
                    </button>
                `;
                container.appendChild(card);
            });
        }
 
-       // 例文中の対象漢字を太字・色付きにするヘルパー
-       function highlightChar(text, targetChar) {
-           if (!text || !targetChar) return text;
-           return text.split(targetChar).join(`<span class="text-amber-600 font-black underline decoration-amber-300 decoration-2">${targetChar}</span>`);
+       // 例文中の対象漢字を太字・色付きで強調
+       function highlightChar(sentence, char) {
+           if (!char) return sentence;
+           return sentence.split(char).join(`<span class="text-amber-600 font-black underline decoration-amber-300 decoration-2 underline-offset-4">${char}</span>`);
        }
 
-       // 習得状態の切り替え
+       // 習得状態の切り替え（オートセーブ付き）
        function toggleMastered(id) {
            const target = kanjiList.find(k => k.id === id);
            if (!target) return;
            target.mastered = !target.mastered;
            updateCounters();
            renderStudyCards();
+           saveStateToStorage();
            if (target.mastered) {
-               showToast(`「${target.char}」をおぼえたリストに入れました！`, '💮');
+               showToast(`「${target.char}」をおぼえたリストに自動保存しました！`, '💮');
            }
        }
 
-       // 新規漢字の登録処理
+       // 新規漢字の登録処理（オートセーブ付き）
        function handleAddKanji(e) {
            e.preventDefault();
            const char = document.getElementById('input-char').value.trim();
@@ -635,11 +721,15 @@
            const radical = document.getElementById('input-radical').value;
            const onyomi = document.getElementById('input-onyomi').value.trim();
            const kunyomi = document.getElementById('input-kunyomi').value.trim();
-           const ex1 = document.getElementById('input-ex1').value.trim();
-           const ex2 = document.getElementById('input-ex2').value.trim();
+           const rawEx1 = document.getElementById('input-ex1').value.trim();
+           const rawEx2 = document.getElementById('input-ex2').value.trim();
            const note = document.getElementById('input-note').value.trim();
 
-           if (!char || !ex1 || !ex2) return;
+           if (!char) return;
+
+           // 例文が空欄の場合は自動ガイドをセット
+           const ex1 = rawEx1 || `「${char}」を使った熟語（音読み）を1つ書こう。`;
+           const ex2 = rawEx2 || `「${char}」を使った言葉（訓読み）を1つ書こう。`;
 
            const newKanji = {
                id: Date.now(),
@@ -651,18 +741,19 @@
                ex1,
                ex2,
                note,
-               mastered: false
+               mastered: false,
+               isCustom: true
            };
 
-           // 先頭に追加してすぐ練習できるようにする
+           kanjiList = kanjiList.filter(k => k.char !== char);
+           deletedCharsSet.delete(char);
            kanjiList.unshift(newKanji);
            updateCounters();
+           saveStateToStorage();
 
-           // フォームリセット
            document.getElementById('add-kanji-form').reset();
-           showToast(`「${char}」を登録しました！`, '✨');
+           showToast(`「${char}」を登録＆自動保存しました！`, '✨');
 
-           // 今日の3文字にも反映させて練習タブへ移動
            pickNextThree();
            switchTab('study');
        }
@@ -703,39 +794,41 @@
                return;
            }
 
-           // パフォーマンス維持のため最大100件まで表示
            filtered.slice(0, 100).forEach(kanji => {
                const item = document.createElement('div');
-               item.className = `bg-white p-4 rounded-2xl border flex items-start justify-between gap-3 shadow-sm ${
+               item.className = `bg-white p-3.5 rounded-2xl border flex items-start justify-between gap-2.5 shadow-xs ${
                    kanji.mastered ? 'border-emerald-300 bg-emerald-50/10' : 'border-slate-200'
                }`;
 
                item.innerHTML = `
-                   <div class="flex items-start gap-3.5">
-                       <div class="font-textbook font-semibold w-16 h-16 shrink-0 bg-amber-50/60 border border-amber-300 rounded-xl kanji-grid-box flex items-center justify-center text-4xl text-slate-800 select-none">
+                   <div class="flex items-start gap-3 flex-1 min-w-0">
+                       <div class="font-textbook font-semibold w-14 h-14 shrink-0 bg-amber-50/60 border border-amber-300 rounded-xl kanji-grid-box flex items-center justify-center text-3xl text-slate-800 select-none">
                            ${kanji.char}
                        </div>
-                       <div class="space-y-1">
-                           <div class="flex flex-wrap items-center gap-1.5">
-                               <span class="text-[11px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">${kanji.grade}</span>
-                               <span class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">${kanji.radical}</span>
-                               ${kanji.mastered ? '<span class="text-[11px] font-black bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-md">💮 おぼえた</span>' : ''}
+                       <div class="space-y-1 flex-1 min-w-0">
+                           <div class="flex flex-wrap items-center gap-1">
+                               <span class="text-[11px] font-black bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">${kanji.grade}</span>
+                               <span class="text-[11px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-md">${kanji.radical}</span>
+                               ${kanji.mastered ? '<span class="text-[11px] font-black bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-md">💮 おぼえた</span>' : ''}
                            </div>
-                           <p class="text-xs font-bold text-slate-700">① ${kanji.ex1}</p>
-                           <p class="text-xs font-bold text-slate-700">② ${kanji.ex2}</p>
+                           <p class="text-xs font-bold text-slate-700 leading-relaxed">① ${kanji.ex1}</p>
+                           <p class="text-xs font-bold text-slate-700 leading-relaxed">② ${kanji.ex2}</p>
                        </div>
                    </div>
 
-                   <div class="flex flex-col gap-1.5 shrink-0">
-                       <button onclick="toggleListMastered(${kanji.id})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                   <!-- 右側操作エリア：ボタンをコンパクトにして例文の横幅を広く確保 -->
+                   <div class="flex flex-col items-end justify-between self-stretch shrink-0 gap-4">
+                       <button onclick="toggleListMastered(${kanji.id})" class="px-2 py-1.5 rounded-xl text-[11px] font-black border whitespace-nowrap transition-colors ${
                            kanji.mastered
-                           ? 'bg-emerald-500 text-white border-emerald-500'
-                           : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                           ? 'bg-emerald-500 text-white border-emerald-500 shadow-xs'
+                           : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700'
                        }">
-                           ${kanji.mastered ? '完了済' : '未完了'}
+                           ${kanji.mastered ? '💮 済' : '⬜ おぼえた'}
                        </button>
-                       <button onclick="deleteKanji(${kanji.id})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-red-500 hover:bg-red-50">
-                           削除
+                       <button onclick="requestDeleteKanji(${kanji.id})" title="この漢字を削除" class="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors">
+                           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                               <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                           </svg>
                        </button>
                    </div>
                `;
@@ -748,19 +841,52 @@
            renderKanjiList();
        }
 
-       function deleteKanji(id) {
-           kanjiList = kanjiList.filter(k => k.id !== id);
+       // 誤タップ防止：削除確認モーダルを開く
+       function requestDeleteKanji(id) {
+           const target = kanjiList.find(k => k.id === id);
+           if (!target) return;
+           pendingDeleteId = id;
+           document.getElementById('delete-target-char').textContent = target.char;
+           document.getElementById('delete-confirm-modal').classList.remove('hidden');
+       }
+
+       function closeDeleteModal() {
+           pendingDeleteId = null;
+           document.getElementById('delete-confirm-modal').classList.add('hidden');
+       }
+
+       function confirmDeleteKanji() {
+           if (pendingDeleteId === null) return;
+           const target = kanjiList.find(k => k.id === pendingDeleteId);
+           if (target) {
+               deletedCharsSet.add(target.char);
+           }
+           kanjiList = kanjiList.filter(k => k.id !== pendingDeleteId);
+           closeDeleteModal();
            updateCounters();
            renderKanjiList();
+           saveStateToStorage();
            showToast('漢字を削除しました', '🗑️');
        }
 
-       function resetToSampleData() {
+       // 初期化確認モーダル
+       function requestResetModal() {
+           document.getElementById('reset-confirm-modal').classList.remove('hidden');
+       }
+
+       function closeResetModal() {
+           document.getElementById('reset-confirm-modal').classList.add('hidden');
+       }
+
+       function executeResetData() {
+           localStorage.removeItem(STORAGE_KEY);
+           deletedCharsSet.clear();
            kanjiList = buildFullKanjiDatabase();
+           closeResetModal();
            updateCounters();
            pickNextThree();
            renderKanjiList();
-           showToast('常用漢字（全2,136字＋魚へん）の初期データに戻しました', '🔄');
+           showToast('学習記録を初期状態に戻しました', '🔄');
        }
    </script>
 </body>
